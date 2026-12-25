@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Meter;
 use App\Models\MqttMessage;
 use App\Models\Reading;
 use App\Services\WindowService;
@@ -17,6 +18,8 @@ class LogController extends Controller
         $tab = $r->query('tab') === 'pesan' ? 'pesan' : 'pembacaan';
         $tanggal = $r->query('tanggal');
         $status = $r->query('status');
+        $meters = Meter::ordered();
+        $meter = Meter::pick($r->query('meter'));
 
         $day = null;
         if ($tanggal) {
@@ -29,7 +32,7 @@ class LogController extends Controller
         $range = $day ? [$day->copy()->startOfDay()->utc(), $day->copy()->endOfDay()->utc()] : null;
 
         if ($tab === 'pembacaan') {
-            $q = Reading::orderByDesc('measured_at');
+            $q = Reading::where('meter_id', $meter?->id ?? 0)->orderByDesc('measured_at');
             if ($range) {
                 $q->whereBetween('measured_at', $range);
             }
@@ -45,6 +48,6 @@ class LogController extends Controller
             $rows = $q->simplePaginate(30)->withQueryString();
         }
 
-        return view('log', compact('tab', 'rows', 'tz', 'tanggal', 'status'));
+        return view('log', compact('meters', 'meter', 'tab', 'rows', 'tz', 'tanggal', 'status'));
     }
 }

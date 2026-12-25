@@ -35,11 +35,32 @@ class BliiotParserTest extends TestCase
         $this->assertSame(1794500845, $r['measured_at']->timestamp);
     }
 
-    public function test_semua_nol_diabaikan_dengan_alasan(): void
+    public function test_semua_nol_tanpa_status_diabaikan_dengan_alasan(): void
     {
         $p = new MessageParser;
-        $this->assertNull($p->parse($this->pesan(['REG21000' => '0', 'REG20001' => '0']), [], Carbon::now()));
+        $json = '{"sensorDatas":[{"value":"0","flag":"REG21000"},{"value":"0","flag":"REG20001"}],"time":"1794500845"}';
+        $this->assertNull($p->parse($json, [], Carbon::now()));
         $this->assertNotNull($p->ignoreReason);
+    }
+
+    public function test_sinyal_mentah_r40a_otomatis_ke_skala_layar(): void
+    {
+        $p = new MessageParser;
+        $r = $p->parse($this->pesan(['REG20003' => '3879', 'REG20004' => '3881', 'REG21000' => '1']), [], Carbon::now());
+        $this->assertEqualsWithDelta(94.73, $r['signal_up'], 0.01);
+        $this->assertEqualsWithDelta(94.77, $r['signal_down'], 0.01);
+
+        // Pembagi yang ditulis sendiri tetap dipakai; "/1" berarti tanpa konversi
+        $r = $p->parse($this->pesan(['REG20003' => '3879', 'REG21000' => '1']), ['signal_up' => 'REG20003/1'], Carbon::now());
+        $this->assertSame(3879.0, $r['signal_up']);
+    }
+
+    public function test_nol_berstatus_terbaca_tetap_disimpan(): void
+    {
+        // Pecahan pesan R40A bisa berisi hanya nilai nol yang sah (mis. totalizer balik = 0)
+        $r = (new MessageParser)->parse($this->pesan(['REG21008' => '0', 'REG21010' => '0']), [], Carbon::now());
+        $this->assertSame(0, $r['neg_int']);
+        $this->assertSame(0.0, $r['neg_frac']);
     }
 
     public function test_pesan_io_diabaikan_tanpa_alasan(): void
@@ -77,5 +98,44 @@ class BliiotParserTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
         (new MessageParser)->parse('bukan json', [], Carbon::now());
+    }
+
+    public function test_mode_ketat_hanya_membaca_titik_yang_dipetakan(): void
+    {
+        $pesan = $this->pesan([
+            'REG21000' => '142.6', 'REG21004' => '321442', 'REG20001' => '855',
+            'REG21020' => '55.5', 'REG21024' => '1200', 'REG20011' => '858',
+        ]);
+        $m2 = ['flow_rate' => 'REG21020', 'pos_int' => 'REG21024', 'step_q' => 'REG20011'];
+
+        $r = (new MessageParser)->parse($pesan, $m2, Carbon::now(), false);
+
+        $this->assertSame(55.5, $r['flow_rate']);
+        $this->assertSame(1200, $r['pos_int']);
+        $this->assertSame(90, $r['signal_quality']);
+        $this->assertNull($r['velocity']); // tidak dipetakan: tidak jatuh ke titik bawaan meter 1
+    }
+
+    public function test_mode_ketat_tanpa_titik_meter_ini_diabaikan(): void
+    {
+        $parser = new MessageParser;
+        $r = $parser->parse($this->pesan(['REG21000' => '142.6']), ['flow_rate' => 'REG21020'], Carbon::now(), false);
+
+        $this->assertNull($r);
+    }
+
+    public function test_titik_gagal_hanya_dihitung_untuk_meter_pemiliknya(): void
+    {
+        $pesan = json_encode(['sensorDatas' => [
+            ['value' => '142.6', 'flag' => 'REG21000', 'status' => '1'],
+            ['value' => '0', 'flag' => 'REG21020', 'status' => '0'],
+        ], 'time' => '1794500845']);
+
+        $p = new MessageParser;
+        $this->assertNull($p->parse($pesan, ['flow_rate' => 'REG21020'], Carbon::now(), false));
+        $this->assertSame('Pembacaan gagal: meter tidak merespons', $p->ignoreReason);
+
+        $r = $p->parse($pesan, ['flow_rate' => 'REG21000'], Carbon::now(), false);
+        $this->assertSame(142.6, $r['flow_rate']);
     }
 }

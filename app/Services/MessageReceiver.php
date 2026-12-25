@@ -3,8 +3,8 @@
 namespace App\Services;
 
 use App\Models\MqttMessage;
+use App\Models\Meter;
 use App\Models\Reading;
-use App\Models\Setting;
 use Carbon\Carbon;
 
 class MessageReceiver
@@ -34,31 +34,82 @@ class MessageReceiver
         $this->process($message);
     }
 
+    /**
+     * Satu pesan R40A bisa berisi data beberapa meter. Pesan dibaca sekali per
+     * meter aktif memakai pemetaan meter itu; setiap meter menghasilkan
+     * pembacaannya sendiri. Status "ok" bila minimal satu meter tersimpan.
+     */
     public function process(MqttMessage $message): void
     {
         try {
-            $mapping = (array) Setting::read('mqtt_mapping', []);
-            $attrs = $this->parser->parse($message->payload, $mapping, Carbon::parse($message->received_at));
-
-            if ($attrs === null) {
-                $this->finish($message, 'diabaikan', $this->parser->ignoreReason ?? 'No meter values found in the message');
+            $meters = Meter::active()->filter(fn(Meter $m) => $m->acceptsTopic((string) $message->topic));
+            if ($meters->isEmpty()) {
+                $this->finish($message, 'diabaikan', 'No active meter for this topic');
 
                 return;
             }
+            $single = $meters->count() === 1;
+            $receivedAt = Carbon::parse($message->received_at);
 
-            $attrs['measured_at'] = $attrs['measured_at']->copy()->utc()->format('Y-m-d H:i:s');
-            $attrs['message_id'] = $message->id;
-
-            $inserted = Reading::insertOrIgnore([$attrs]);
-            if ($inserted === 0) {
-                $this->finish($message, 'diabaikan', 'Duplicate: a reading with the same time already exists');
-
-                return;
+            $saved = 0;
+            $notes = [];
+            foreach ($meters as $meter) {
+                $note = $this->processFor($meter, $message, $receivedAt, $saved);
+                if ($note !== null) {
+                    $notes[] = $single ? $note : "{$meter->code}: {$note}";
+                }
             }
-            $this->finish($message, 'ok', null);
+
+            $error = $notes ? mb_substr(implode(' | ', $notes), 0, 500) : null;
+            $this->finish($message, $saved > 0 ? 'ok' : 'diabaikan', $error);
         } catch (\Throwable $e) {
             $this->finish($message, 'gagal', mb_substr($e->getMessage(), 0, 500));
         }
+    }
+
+    /** Simpan pembacaan satu meter. Mengembalikan catatan bila tidak tersimpan. */
+    private function processFor(Meter $meter, MqttMessage $message, Carbon $receivedAt, int &$saved): ?string
+    {
+        try {
+            $attrs = $this->parser->parse($message->payload, (array) $meter->mapping, $receivedAt, false);
+        } catch (\InvalidArgumentException $e) {
+            if ($e->getMessage() === 'Isi pesan bukan JSON yang valid') {
+                throw $e;
+            }
+
+            return $e->getMessage();
+        }
+
+        if ($attrs === null) {
+            return $this->parser->ignoreReason ?? 'No meter values found in the message';
+        }
+
+        $attrs['measured_at'] = $attrs['measured_at']->copy()->utc()->format('Y-m-d H:i:s');
+        $attrs['message_id'] = $message->id;
+        $attrs['meter_id'] = $meter->id;
+
+        if (Reading::insertOrIgnore([$attrs]) > 0) {
+            $saved++;
+
+            return null;
+        }
+
+        // R40A memecah data menjadi beberapa pesan (maks. ±11 titik per pesan) dengan waktu yang sama:
+        // lengkapi pembacaan yang sudah ada dengan nilai yang belum terisi.
+        $existing = Reading::where('meter_id', $meter->id)->where('measured_at', $attrs['measured_at'])->first();
+        $fill = [];
+        foreach ([...MessageParser::INTS, ...MessageParser::FLOATS] as $col) {
+            if ($attrs[$col] !== null && $existing && $existing->getAttribute($col) === null) {
+                $fill[$col] = $attrs[$col];
+            }
+        }
+        if (!$existing || !$fill) {
+            return 'Duplicate: a reading with the same time already exists';
+        }
+        Reading::where('id', $existing->id)->update($fill);
+        $saved++;
+
+        return null;
     }
 
     private function finish(MqttMessage $message, string $status, ?string $error): void

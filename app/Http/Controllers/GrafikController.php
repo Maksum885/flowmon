@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AlertRule;
+use App\Models\Meter;
 use App\Services\WindowService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -22,6 +23,8 @@ class GrafikController extends Controller
         $key = array_key_exists((string) $r->query('r'), self::RANGES) ? $r->query('r') : '24j';
         $cfg = self::RANGES[$key];
         $tz = $svc->tz();
+        $meters = Meter::ordered();
+        $meter = Meter::pick($r->query('meter'));
         $t1 = now()->timestamp;
         $t0 = $t1 - $cfg['sec'];
 
@@ -29,8 +32,8 @@ class GrafikController extends Controller
         $rows = DB::select(
             "select date_bin('{$cfg['bucket']}', measured_at, timestamptz '2000-01-01') as b,
                     avg(flow_rate) as f, avg(velocity) as v, min(signal_quality) as q, avg(time_ratio) as t
-             from readings where measured_at >= ? group by b order by b",
-            [now()->subSeconds($cfg['sec'])->utc()->format('Y-m-d H:i:s')]
+             from readings where meter_id = ? and measured_at >= ? group by b order by b",
+            [$meter?->id ?? 0, now()->subSeconds($cfg['sec'])->utc()->format('Y-m-d H:i:s')]
         );
 
         $series = fn(string $col) => collect($rows)
@@ -51,23 +54,29 @@ class GrafikController extends Controller
         $tr = $series('t');
         $trVals = array_column($tr, 1);
         $charts = [
-            ['title' => 'Flow rate (m³/h)', 'points' => $series('f'), 'color' => '#38BDF8', 'dec' => 0, 'tipdec' => 2, 'unit' => 'm³/h', 'ymin' => 0, 'ymax' => null, 'lines' => []],
-            ['title' => 'Velocity (m/s)', 'points' => $series('v'), 'color' => '#22D3EE', 'dec' => 2, 'tipdec' => 2, 'unit' => 'm/s', 'ymin' => 0, 'ymax' => null, 'lines' => []],
-            ['title' => 'Signal quality (lowest per interval)', 'points' => $series('q'), 'color' => '#6EE7B7', 'dec' => 0, 'tipdec' => 0, 'unit' => '', 'ymin' => 0, 'ymax' => 100, 'lines' => [[$qMin, 'alert limit', '#FBBF24']]],
             [
-                'title' => 'Time ratio (%)',
-                'points' => $tr,
-                'color' => '#A5B4FC',
-                'dec' => 0,
-                'tipdec' => 1,
-                'unit' => '%',
-                'ymin' => floor(min($trVals ?: [$trMin], [$trMin])[0] ?? $trMin) - 5,
-                'ymax' => ceil(max(array_merge($trVals, [$trMax]))) + 5,
-                'lines' => [[$trMin, 'min', '#FBBF24'], [$trMax, 'max', '#FBBF24']]
+                'title' => __('Flow rate') . ' (m³/h)', 'points' => $series('f'), 'unit' => 'm³/h', 'dec' => 0, 'tipdec' => 2, 'ymin' => 0, 'lines' => [],
+                'desc' => null,
+            ],
+            [
+                'title' => __('Velocity') . ' (m/s)', 'points' => $series('v'), 'unit' => 'm/s', 'dec' => 2, 'tipdec' => 2, 'ymin' => 0, 'lines' => [],
+                'desc' => null,
+            ],
+            [
+                'title' => __('Signal quality (lowest per interval)'), 'points' => $series('q'), 'unit' => '', 'dec' => 0, 'tipdec' => 0, 'ymin' => 0, 'ymax' => 100,
+                'lines' => [[$qMin, __('Alert limit')]],
+                'desc' => __('Higher is better. Below the dashed line = alert.'),
+            ],
+            [
+                'title' => __('Time ratio') . ' (%)', 'points' => $tr, 'unit' => '%', 'dec' => 0, 'tipdec' => 2,
+                'ymin' => floor(min(array_merge($trVals, [$trMin]))) - 2,
+                'ymax' => ceil(max(array_merge($trVals, [$trMax]))) + 2,
+                'lines' => [[$trMin, 'Min'], [$trMax, 'Max']],
+                'desc' => __('Normal: between the dashed lines, close to 100 %.'),
             ],
         ];
-        $ranges = collect(self::RANGES)->map(fn($x) => $x['label'])->all();
+        $ranges = collect(self::RANGES)->map(fn($x) => __($x['label']))->all();
 
-        return view('grafik', compact('charts', 'key', 'ranges', 'cfg', 't0', 't1', 'tz'));
+        return view('grafik', compact('meters', 'meter', 'charts', 'key', 'ranges', 'cfg', 't0', 't1', 'tz'));
     }
 }

@@ -20,13 +20,13 @@ class AuthController extends Controller
             'username' => ['required', 'string'],
             'password' => ['required', 'string'],
         ], [
-            'username.required' => 'Please enter your username.',
-            'password.required' => 'Please enter your password.',
+            'username.required' => __('Please enter your username.'),
+            'password.required' => __('Please enter your password.'),
         ]);
 
         if (!Auth::attempt($credentials)) {
             return back()
-                ->withErrors(['username' => 'Incorrect username or password.'])
+                ->withErrors(['username' => __('Incorrect username or password.')])
                 ->onlyInput('username');
         }
 

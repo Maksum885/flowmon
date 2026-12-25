@@ -1,120 +1,170 @@
-@extends('layouts.app', ['title' => 'Overview'])
+@extends('layouts.app', ['title' => __('Overview'), 'live' => 15])
 @use('App\Support\Display', 'D')
 @php
-    $updated = $last ? 'Updated ' . D::agoFrom($last->measured_at) : 'No data yet';
+    $multi = $meters->count() > 1;
+    $lc = app()->getLocale();
+    $vol = fn ($v) => $v === null ? D::DASH : number_format((float) $v, 2, '.', ',');
 @endphp
 @section('content')
 <div class="head">
-    <div>
-        <h1>Overview</h1>
-        <div class="sub">{{ $now->copy()->locale('en')->format('D, j M Y · H:i') }}</div>
-    </div>
-    <div class="actions">
-        @if (!$last)
-            <span class="pill info">Waiting for first data</span>
-        @elseif ($online)
-            <span class="pill ok">Online · last data {{ $ageText }}</span>
-        @else
-            <span class="pill bad">Offline · last data {{ D::smart($last->measured_at) }}</span>
-        @endif
-    </div>
+    <h1>{{ __('Overview') }}</h1>
 </div>
+
+@if ($overview)
+    <div class="meters grid{{ count($overview) >= 3 ? (count($overview) >= 4 ? '4' : '3') : '2' }}">
+        @foreach ($overview as $o)
+            @php
+                $sel = $o['meter']->id === $meter->id;
+                $st = !$o['last'] ? 'info' : ($o['online'] ? 'ok' : 'bad');
+            @endphp
+            <a @class(['card', 'mcard', 'st-' . $st, 'is-selected' => $sel]) href="{{ route('ringkasan', ['meter' => $o['meter']->id]) }}" @if ($sel) aria-current="true" @endif>
+                <div class="card-head" style="margin:0">
+                    <div class="name">{{ $o['meter']->name }}</div>
+                    <span class="pill {{ $st }}">{{ ['info' => __('No data'), 'ok' => __('Online'), 'bad' => __('Offline')][$st] }}</span>
+                </div>
+                <div class="k">{{ __('Water out today') }}</div>
+                <div class="v">{{ $vol($o['volume']) }} <small>m³</small></div>
+                <div class="foot">
+                    <span>{{ __('Flow') }} <b>{{ D::num($o['last']?->flow_rate, 2) }}</b> m³/h</span>
+                    <span>·</span>
+                    <span>{{ $o['last'] ? $o['ageText'] : __('Waiting for data') }}</span>
+                </div>
+            </a>
+        @endforeach
+    </div>
+    <h2 class="meter-title">{{ $meter->name }}</h2>
+@endif
 
 @if (!$last)
     <div class="card" style="margin-bottom:16px">
-        <div class="empty" style="padding:8px 0">No data yet. Readings will appear here once the meter is connected.</div>
+        <div class="empty" style="padding:6px 0">{{ __('No data yet. Readings appear here as soon as the R40A sends them.') }}</div>
     </div>
 @endif
 
-<div class="grid2">
-    <div class="card">
-        <div class="lbl">Today's volume so far</div>
-        <div class="num big">{{ D::volume($runningVolume, false) }}@if ($runningVolume !== null) <small>m³</small>@endif</div>
-        <div class="muted" style="font-size:13px">Since {{ $start->copy()->locale('en')->format('j M H:i') }} · {{ $elapsedText }}</div>
-        <div class="bar" role="progressbar" aria-label="Day progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $progress }}"><div style="width:{{ $progress }}%"></div></div>
-        <div class="muted" style="font-size:13px">{{ $windowEndLabel }}</div>
-    </div>
-    <div class="card">
-        <div class="lbl">Last completed day</div>
-        @if ($done)
-            @php [$qc, $ql, $qt] = D::quality($done->quality); @endphp
-            <div class="num big">{{ D::volume($done->volume_m3, false) }}@if ($done->volume_m3 !== null) <small>m³</small>@endif</div>
-            <div class="muted" style="font-size:13px">{{ D::short($done->window_start_at) }} – {{ D::short($done->window_end_at) }}</div>
-            <div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center">
-                <span class="pill {{ $qc }}" @if ($qt) title="{{ $qt }}" @endif>{{ $ql }}</span>
-                <a href="{{ route('pemakaian') }}" style="font-size:13px">See all days</a>
-            </div>
-        @else
-            <div class="empty">No completed day yet.</div>
-        @endif
-    </div>
-</div>
-
-<div class="grid4">
-    <div class="card"><div class="lbl">Flow rate</div><div class="num mid">{{ D::num($last?->flow_rate, 2) }}@if ($last?->flow_rate !== null) <small>m³/h</small>@endif</div><div class="sub">{{ $updated }}</div></div>
-    <div class="card"><div class="lbl">Velocity</div><div class="num mid">{{ D::num($last?->velocity, 2) }}@if ($last?->velocity !== null) <small>m/s</small>@endif</div><div class="sub">{{ $updated }}</div></div>
-    <div class="card"><div class="lbl">Total forward</div><div class="num mid">{{ D::num($last?->pos_total, 3) }}@if ($last?->pos_total !== null) <small>m³</small>@endif</div><div class="sub">{{ $updated }}</div></div>
-    <div class="card"><div class="lbl">Total reverse</div><div class="num mid">{{ D::num($last?->neg_total, 3) }}@if ($last?->neg_total !== null) <small>m³</small>@endif</div><div class="sub">{{ $updated }}</div></div>
-</div>
-
-<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:stretch">
-    <div class="card" style="flex:2 1 520px">
+<div class="ov-top">
+    {{-- Utama: air keluar hari ini --}}
+    <section class="card hero">
         <div class="card-head">
-            <div class="lbl">Flow rate, last 24 hours (m³/h)</div>
-            @if ($chart['points'])<span class="legend"><i></i> Today</span>@endif
+            <div class="lbl">{{ __('Water out today') }} @include('partials.help', ['text' => __('Net volume since the start of today: forward minus reverse flow.')])</div>
+            @if (!$last)
+                <span class="pill info">{{ __('Waiting') }}</span>
+            @elseif ($online)
+                <span class="pill ok live-dot">{{ __('Live') }}</span>
+            @else
+                <span class="pill bad">{{ __('Offline') }}</span>
+            @endif
         </div>
-        @if ($chart['points'])
-            <svg viewBox="0 0 740 210" style="width:100%;height:auto;display:block" role="img" aria-label="Flow rate over the last 24 hours">
-                <rect x="{{ $chart['startX'] }}" y="20" width="{{ 700 - $chart['startX'] }}" height="150" fill="rgba(56,189,248,.12)"/>
-                @foreach ($chart['yTicks'] as $t)
-                    <line x1="50" y1="{{ $t['y'] }}" x2="700" y2="{{ $t['y'] }}" stroke="rgba(160,215,235,.14)"/>
-                    <text x="42" y="{{ $t['y'] + 4 }}" font-size="11" fill="#A9C6D3" text-anchor="end">{{ $t['label'] }}</text>
-                @endforeach
-                @foreach ($chart['xTicks'] as $t)
-                    <text x="{{ $t['x'] }}" y="192" font-size="11" fill="#A9C6D3" text-anchor="middle">{{ $t['label'] }}</text>
-                @endforeach
-                <line x1="{{ $chart['startX'] }}" y1="20" x2="{{ $chart['startX'] }}" y2="170" stroke="#FBBF24" stroke-width="1.5" stroke-dasharray="5 4"/>
-                <polyline fill="none" stroke="#38BDF8" stroke-width="2.5" stroke-linejoin="round" points="{{ $chart['points'] }}"/>
-            </svg>
-        @else
-            <div class="empty">No readings in the last 24 hours.</div>
-        @endif
-    </div>
+        <div class="hero-num">{{ $vol($runningVolume) }}<small>m³</small></div>
+        <div class="bar" role="progressbar" aria-label="{{ __('Day progress') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $progress }}"><div style="width:{{ $progress }}%"></div></div>
+        <div class="hero-range">
+            <span>{{ $start->copy()->locale($lc)->translatedFormat('j M H:i') }}</span>
+            <span>{{ $windowEndLabel }}</span>
+        </div>
+        <div class="hero-stats">
+            <div>
+                <div class="k">{{ __('This hour') }}</div>
+                <div class="v">{{ $vol($thisHour) }} <small>m³</small></div>
+            </div>
+            <div>
+                <div class="k">{{ __('Yesterday') }}</div>
+                <div class="v">{{ $vol($yesterday?->volume_m3) }} <small>m³</small></div>
+            </div>
+            <div>
+                <div class="k">{{ __('7-day average') }}</div>
+                <div class="v">{{ $vol($avg7) }} <small>m³</small></div>
+            </div>
+        </div>
+    </section>
 
-    <div style="flex:1 1 300px;display:flex;flex-direction:column;gap:16px">
-        <div class="card">
+    {{-- Totalizer net seperti layar meter --}}
+    <section class="card totalizer">
+        <div class="card-head">
+            <div class="lbl">{{ __('Net totalizer') }} @include('partials.help', ['text' => __('The meter\'s running total: forward minus reverse. Same number as on the converter display.')])</div>
+            <span class="muted" style="font-size:12.5px">{{ $last ? D::agoFrom($last->measured_at) : '' }}</span>
+        </div>
+        <div class="lcd" aria-label="{{ __('Net totalizer') }}">
+            <span class="lcd-val">{{ $netTotal === null ? D::DASH : number_format($netTotal, 3, '.', ',') }}</span><span class="lcd-unit">m³</span>
+        </div>
+        <dl class="kv">
+            <div><dt>{{ __('Forward') }}</dt><dd>{{ D::num($last?->pos_total, 3) }} <small>m³</small></dd></div>
+            <div><dt>{{ __('Reverse') }}</dt><dd>{{ D::num($last?->neg_total, 3) }} <small>m³</small></dd></div>
+            <div><dt>{{ __('Flow rate now') }}</dt><dd>{{ D::num($last?->flow_rate, 2) }} <small>m³/h</small></dd></div>
+        </dl>
+    </section>
+</div>
+
+<div class="split">
+    <div class="stack">
+    <section class="card">
+        <div class="card-head">
+            <div>
+                <h3 class="ctitle">{{ __('Water out per hour') }}</h3>
+                <div class="sub">{{ __('Today, from :t', ['t' => $start->format('H:i')]) }} · m³</div>
+            </div>
+        </div>
+        @include('partials.barchart', ['bars' => $hourly, 'title' => __('Water out per hour'), 'w' => 760, 'h' => 250, 'every' => 2])
+    </section>
+<section class="card">
+    <div class="card-head">
+        <div>
+            <h3 class="ctitle">{{ __('Water out per day') }}</h3>
+            <div class="sub">{{ __('Last 14 days') }} · m³ · {{ __('click a day for its hourly detail') }}</div>
+        </div>
+        <a class="btn sec sm" href="{{ route('pemakaian', ['meter' => $meter?->id]) }}">{{ __('All days') }} @include('partials.icon', ['name' => 'arrow', 'size' => 15])</a>
+    </div>
+    @include('partials.barchart', ['bars' => $daily, 'title' => __('Water out per day'), 'avg' => $avg7, 'w' => 760, 'h' => 250, 'every' => 2])
+    <div class="actions" style="margin-top:6px;gap:16px">
+        <span class="legend"><i style="height:10px;width:10px;border-radius:2px"></i> {{ __('Complete day') }}</span>
+        <span class="legend"><i style="height:10px;width:10px;border-radius:2px;opacity:.45"></i> {{ __('Today / incomplete') }}</span>
+        @if ($avg7)<span class="legend"><i class="ref"></i> {{ __('7-day average') }}</span>@endif
+    </div>
+</section>
+    </div>
+    <div class="stack">
+        <section class="card">
             <div class="card-head">
-                <div class="lbl">Meter health</div>
+                <h3 class="ctitle">{{ __('Meter health') }}</h3>
                 @if ($last)
-                    <span class="pill {{ $healthOk ? 'ok' : 'warn' }}">{{ $healthOk ? 'Healthy' : 'Check meter' }}</span>
+                    <span class="pill {{ $healthOk ? 'ok' : 'warn' }}">{{ $healthOk ? __('Healthy') : __('Check meter') }}</span>
                 @endif
             </div>
-            @if ($last)
-                <table class="tbl"><tbody>
-                    <tr><td>Signal quality</td><td class="num r">{{ D::num($last->signal_quality, 0) }}</td></tr>
-                    <tr><td>Time ratio</td><td class="num r">{{ D::num($last->time_ratio, 1, '%') }}</td></tr>
-                    <tr><td>Error code</td><td class="num r">{{ $last->error_code ?? D::DASH }}</td></tr>
-                </tbody></table>
+            @if ($checks)
+                <ul class="checks">
+                    @foreach ($checks as [$name, $state, $text])
+                        <li>
+                            <span class="what">{{ $name }}<small>{{ $text }}</small></span>
+                            <span class="pill {{ $state }}">{{ ['ok' => 'OK', 'warn' => __('Check'), 'bad' => __('Problem'), 'info' => 'n/a'][$state] }}</span>
+                        </li>
+                    @endforeach
+                </ul>
             @else
-                <div class="empty" style="padding:12px 0">No data yet.</div>
+                <div class="empty">{{ __('No data yet.') }}</div>
             @endif
-            <a href="{{ route('kesehatan') }}" style="display:inline-block;margin-top:10px;font-size:13px">View meter health</a>
-        </div>
-        <div class="card">
+            <a class="link" href="{{ route('kesehatan', ['meter' => $meter?->id]) }}">{{ __('Details') }} @include('partials.icon', ['name' => 'arrow', 'size' => 15])</a>
+        </section>
+        <section class="card">
             <div class="card-head">
-                <div class="lbl">Alerts</div>
-                <span class="pill {{ $alertTotal > 0 ? 'warn' : 'ok' }}">{{ $alertTotal > 0 ? $alertTotal . ' need attention' : 'All clear' }}</span>
+                <h3 class="ctitle">{{ __('Alerts') }}</h3>
+                @if ($alertTotal > 0)<span class="pill warn">{{ $alertTotal }}</span>@endif
             </div>
-            @forelse ($alerts as $a)
-                <div style="font-size:14px;line-height:1.5;margin-top:8px">
-                    <b>{{ $a->rule->name }}</b><br>
-                    <span class="muted" style="font-size:13px">{{ D::alertDuration($a) }}</span>
-                </div>
-            @empty
-                <div class="muted" style="font-size:14px">No active alerts.</div>
-            @endforelse
-            <a href="{{ route('alert') }}" style="display:inline-block;margin-top:10px;font-size:13px">View all alerts</a>
-        </div>
+            <div class="alist">
+                @forelse ($alerts as $a)
+                    <div class="a">
+                        <span @class(['adot', 'done' => $a->closed_at]) title="{{ $a->closed_at ? __('Ended') : __('Ongoing') }}"></span>
+                        <div style="min-width:0">
+                            <b>{{ \App\Support\AlertRuleCatalog::name($a->rule->code, $a->rule->name) }}</b>
+                            <span class="sub">@if ($multi && $a->meter){{ $a->meter->name }} · @endif<span class="nowrap">{{ D::alertDuration($a) }}</span></span>
+                        </div>
+                    </div>
+                @empty
+                    <div class="allclear">@include('partials.icon', ['name' => 'check', 'size' => 22]) {{ __('All clear') }}</div>
+                @endforelse
+            </div>
+            @if ($alertTotal > 0)
+                <a class="link" href="{{ route('alert') }}">{{ __('View all alerts') }} @include('partials.icon', ['name' => 'arrow', 'size' => 15])</a>
+            @endif
+        </section>
     </div>
 </div>
+
 @endsection

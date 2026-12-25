@@ -29,4 +29,9 @@ class Alert extends Model
     {
         return $this->belongsTo(UsageWindow::class, 'window_id');
     }
+
+    public function meter(): BelongsTo
+    {
+        return $this->belongsTo(Meter::class);
+    }
 }

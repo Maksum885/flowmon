@@ -66,7 +66,7 @@ class InitApp extends Command
             ]);
         }
 
-        foreach (['window_start' => '09:00', 'mqtt_mapping' => new \stdClass, 'net_acc_check_enabled' => false] as $k => $v) {
+        foreach (['window_start' => '09:00', 'net_acc_check_enabled' => false] as $k => $v) {
             DB::table('settings')->insertOrIgnore(['key' => $k, 'value' => json_encode($v)]);
         }
 

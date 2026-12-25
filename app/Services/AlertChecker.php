@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\AlertRule;
+use App\Models\Meter;
 use App\Models\Reading;
 use App\Models\UsageWindow;
 use Illuminate\Support\Facades\DB;
@@ -12,6 +13,9 @@ class AlertChecker
     public int $opened = 0;
     public int $closed = 0;
 
+    /** Meter yang sedang diperiksa; semua kueri dan alert di bawah memakai meter ini. */
+    private int $meterId = 0;
+
     public function run(): void
     {
         // Aturan yang dimatikan: tutup alert yang masih terbuka
@@ -20,19 +24,35 @@ class AlertChecker
             ->whereNull('closed_at')
             ->update(['closed_at' => now()]);
 
+        // Meter yang dimatikan: tutup alert-nya juga
+        $this->closed += DB::table('alerts')
+            ->whereIn('meter_id', Meter::where('enabled', false)->pluck('id'))
+            ->whereNull('closed_at')
+            ->update(['closed_at' => now()]);
+
+        $meters = Meter::active();
         foreach (AlertRule::where('enabled', true)->get() as $rule) {
             $method = 'check' . str_replace('_', '', ucwords($rule->code, '_'));
-            if (method_exists($this, $method)) {
+            if (!method_exists($this, $method)) {
+                continue;
+            }
+            foreach ($meters as $meter) {
+                $this->meterId = $meter->id;
                 $this->$method($rule);
             }
         }
+    }
+
+    private function readings()
+    {
+        return Reading::where('meter_id', $this->meterId);
     }
 
     // ---------- aturan berbasis pembacaan terbaru ----------
 
     private function checkOffline(AlertRule $r): void
     {
-        $last = Reading::orderByDesc('measured_at')->first();
+        $last = $this->readings()->orderByDesc('measured_at')->first();
         if (!$last) {
             return;
         }
@@ -81,8 +101,8 @@ class AlertChecker
     {
         $minutes = (int) $this->p($r, 'menit', 30);
         $cutoff = now()->subMinutes($minutes);
-        $recent = Reading::where('measured_at', '>=', $cutoff)->get();
-        if ($recent->isEmpty() || !Reading::where('measured_at', '<=', $cutoff)->exists()) {
+        $recent = $this->readings()->where('measured_at', '>=', $cutoff)->get();
+        if ($recent->isEmpty() || !$this->readings()->where('measured_at', '<=', $cutoff)->exists()) {
             return;
         }
         $maxFlow = $recent->max(fn($x) => abs((float) $x->flow_rate));
@@ -125,14 +145,14 @@ class AlertChecker
 
     private function recentWindows()
     {
-        return UsageWindow::where('window_start_at', '>=', now()->subDays(7))->get();
+        return UsageWindow::where('meter_id', $this->meterId)->where('window_start_at', '>=', now()->subDays(7))->get();
     }
 
     /** Terbuka bila N pembacaan terakhir semuanya melanggar; tertutup bila pembacaan terbaru normal. */
     private function consecutive(AlertRule $r, callable $bad, array $fields): void
     {
         $n = max(1, (int) $r->consecutive_count);
-        $rows = Reading::orderByDesc('measured_at')->limit($n)->get();
+        $rows = $this->readings()->orderByDesc('measured_at')->limit($n)->get();
         if ($rows->count() < $n) {
             return;
         }
@@ -157,7 +177,7 @@ class AlertChecker
      */
     private function openFor(AlertRule $r, ?int $windowId)
     {
-        $q = DB::table('alerts')->where('rule_id', $r->id)->whereNull('closed_at');
+        $q = DB::table('alerts')->where('rule_id', $r->id)->where('meter_id', $this->meterId)->whereNull('closed_at');
         if (!$windowId) {
             return $q->whereNull('window_id');
         }
@@ -166,7 +186,8 @@ class AlertChecker
             return $q->where('window_id', $windowId);
         }
 
-        return $q->whereIn('window_id', DB::table('usage_windows')->select('id')->where('window_start_at', $start));
+        return $q->whereIn('window_id', DB::table('usage_windows')->select('id')
+            ->where('meter_id', $this->meterId)->where('window_start_at', $start));
     }
 
     private function open(AlertRule $r, ?int $windowId, array $detail): void
@@ -177,6 +198,7 @@ class AlertChecker
         // insertOrIgnore: an overlapping run that already opened it hits the unique index and is skipped
         $this->opened += DB::table('alerts')->insertOrIgnore([
             'rule_id' => $r->id,
+            'meter_id' => $this->meterId,
             'window_id' => $windowId,
             'opened_at' => now(),
             'detail' => json_encode($detail),

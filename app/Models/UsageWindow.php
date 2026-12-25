@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class UsageWindow extends Model
 {
@@ -18,5 +19,10 @@ class UsageWindow extends Model
             'calculated_at' => 'datetime',
             'flags' => 'array',
         ];
+    }
+
+    public function meter(): BelongsTo
+    {
+        return $this->belongsTo(Meter::class);
     }
 }

@@ -1,0 +1,2240 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><title>Dokumen Sistem Flowmon</title><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=JetBrains+Mono&display=swap" rel="stylesheet"><style>@page { size: A4; margin: 15mm 13mm; }
+* { box-sizing: border-box; }
+body { font-family: 'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif; color: #1e293b; font-size: 10pt; line-height: 1.5; max-width: 980px; margin: 0 auto; padding: 24px; }
+h2 { color: #fff; background: #1b427f; padding: 8px 14px; border-radius: 8px; font-size: 15pt; margin: 26px 0 12px; border-left: 6px solid #fea30b; break-after: avoid; }
+h2#daftar-isi { background: none; color: #1b427f; border: 0; padding: 0; }
+h3 { color: #1b427f; font-size: 12.5pt; margin: 20px 0 8px; border-bottom: 2px solid #fea30b; padding-bottom: 3px; break-after: avoid; }
+h4 { color: #1b427f; font-size: 11pt; margin: 16px 0 6px; break-after: avoid; }
+hr { border: 0; margin: 0; }
+table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 9pt; }
+tr { break-inside: avoid; }
+th { background: #e8eef8; color: #1b427f; text-align: left; padding: 5px 8px; border: 1px solid #cbd5e1; }
+td { padding: 5px 8px; border: 1px solid #e2e8f0; vertical-align: top; }
+tbody tr:nth-child(even) td { background: #f8fafc; }
+code { background: #f1f5f9; padding: 1px 4px; border-radius: 4px; font-family: 'JetBrains Mono', Consolas, monospace; font-size: 8.8pt; }
+pre:not(.mermaid) { background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 8px; font-size: 8.8pt; overflow: auto; break-inside: avoid; }
+pre:not(.mermaid) code { background: none; color: inherit; }
+blockquote { margin: 10px 0; padding: 8px 14px; background: #fff7e6; border-left: 4px solid #fea30b; border-radius: 6px; color: #713f12; break-inside: avoid; }
+blockquote p { margin: 3px 0; }
+a { color: #1b427f; }
+figure.dg { margin: 10px 0 16px; padding: 12px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; text-align: center; break-inside: avoid; }
+pre.mermaid { margin: 0; background: none; }
+pre.mermaid svg { max-width: 100% !important; height: auto; max-height: 235mm; }
+.cover { text-align: center; padding: 110px 0 60px; break-after: page; }
+.cover img { width: 250px; margin: 0 auto 46px; display: block; }
+.cover h1 { color: #1b427f; font-size: 30pt; margin: 0 0 8px; }
+.cover p { font-size: 13pt; color: #475569; margin: 4px 0; }
+.cover .note { font-size: 10pt; margin-top: 70px; }
+@media print { body { padding: 0; max-width: none; } h2 { break-before: page; } h2#daftar-isi { break-before: auto; } }</style></head><body><section class="cover"><img src="../manual/img/tunas-logo.png" alt="Tunas Industrial"><h1>Dokumen Sistem Flowmon</h1><p>Spesifikasi Kebutuhan Perangkat Lunak (SRS)</p><p>Use Case · Activity Diagram · ERD · Kamus Data</p><p class="note">Versi 1.0 · Desember 2026</p></section>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sistem</td>
+<td>Flowmon: pemantauan flow meter ultrasonik</td>
+</tr>
+<tr>
+<td>Pemilik</td>
+<td>Tunas Industrial</td>
+</tr>
+<tr>
+<td>Versi dokumen</td>
+<td>1.0</td>
+</tr>
+<tr>
+<td>Cakupan versi aplikasi</td>
+<td>Branch <code>feature/multi-meter</code> (multi-meter, dwibahasa, tema terang/gelap)</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>Diagram di dokumen ini ditulis dengan <strong>Mermaid</strong>. Diagram tampil langsung bila file dibuka di GitHub atau VS Code (dengan ekstensi Mermaid), dan sudah tergambar di versi PDF.</p>
+</blockquote>
+<hr />
+<h2 id="daftar-isi">Daftar isi</h2>
+<ol>
+<li><a href="#1-pendahuluan">Pendahuluan</a></li>
+<li><a href="#2-deskripsi-umum-sistem">Deskripsi umum sistem</a></li>
+<li><a href="#3-kebutuhan-fungsional">Kebutuhan fungsional</a></li>
+<li><a href="#4-kebutuhan-non-fungsional">Kebutuhan non-fungsional</a></li>
+<li><a href="#5-kebutuhan-antarmuka">Kebutuhan antarmuka</a></li>
+<li><a href="#6-use-case">Use case</a></li>
+<li><a href="#7-activity-diagram">Activity diagram</a></li>
+<li><a href="#8-rancangan-database-erd">Rancangan database (ERD)</a></li>
+<li><a href="#9-kamus-data">Kamus data</a></li>
+<li><a href="#10-matriks-keterlacakan">Matriks keterlacakan</a></li>
+</ol>
+<hr />
+<h2 id="1-pendahuluan">1. Pendahuluan</h2>
+<h3 id="11-tujuan">1.1 Tujuan</h3>
+<p>Dokumen ini menjelaskan <strong>apa yang harus dilakukan</strong> sistem Flowmon (kebutuhan), <strong>siapa yang memakainya</strong> (use case), <strong>bagaimana alur kerjanya</strong> (activity diagram), dan <strong>bagaimana data disimpan</strong> (ERD dan kamus data).</p>
+<p>Dokumen ini menjadi acuan bersama untuk pengembang, teknisi lapangan, dan pemilik sistem saat mengembangkan, menguji, atau memelihara Flowmon.</p>
+<h3 id="12-ruang-lingkup">1.2 Ruang lingkup</h3>
+<p>Flowmon adalah aplikasi web untuk memantau <strong>air yang keluar</strong> dari stasiun pompa melalui flow meter ultrasonik (converter TUF-2000). Sistem:</p>
+<ul>
+<li>menerima data meter secara otomatis lewat router 4G <strong>BLIIoT R40A</strong> dan protokol <strong>MQTT</strong>;</li>
+<li>menyimpan seluruh pesan mentah dan hasil pembacaannya;</li>
+<li>menghitung <strong>volume air keluar</strong> per hari (jendela 09:00 → 09:00), per jam, dan rentang bebas;</li>
+<li>memantau <strong>kesehatan meter</strong> (sinyal, time ratio, kode error);</li>
+<li>membuat <strong>alert</strong> otomatis bila ada kondisi tidak normal;</li>
+<li>menyediakan laporan yang bisa diunduh (CSV).</li>
+</ul>
+<p>Di luar cakupan: kontrol pompa/aktuator, notifikasi WhatsApp/email, manajemen banyak akun dan peran, serta konfigurasi router R40A (dilakukan di perangkat router).</p>
+<h3 id="13-definisi-dan-singkatan">1.3 Definisi dan singkatan</h3>
+<table>
+<thead>
+<tr>
+<th>Istilah</th>
+<th>Arti</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Converter / meter</strong></td>
+<td>Flow meter ultrasonik TUF-2000 yang mengukur aliran di pipa.</td>
+</tr>
+<tr>
+<td><strong>R40A</strong></td>
+<td>Router 4G BLIIoT yang membaca meter lewat RS485/Modbus dan mengirim data lewat MQTT.</td>
+</tr>
+<tr>
+<td><strong>MQTT</strong></td>
+<td>Protokol pesan ringan <em>publish/subscribe</em>.</td>
+</tr>
+<tr>
+<td><strong>Broker</strong></td>
+<td>Server MQTT perantara (Mosquitto).</td>
+</tr>
+<tr>
+<td><strong>Topik</strong></td>
+<td>Alamat kanal pesan MQTT, misalnya <code>r40a/flowmeter</code>.</td>
+</tr>
+<tr>
+<td><strong>Mapping</strong></td>
+<td>Pasangan kolom data Flowmon ↔ titik data (REG) di pesan R40A.</td>
+</tr>
+<tr>
+<td><strong>Pembacaan (reading)</strong></td>
+<td>Satu set nilai meter pada satu waktu.</td>
+</tr>
+<tr>
+<td><strong>Jendela (window)</strong></td>
+<td>Periode satu hari pemakaian, default 09:00 sampai 09:00 hari berikutnya.</td>
+</tr>
+<tr>
+<td><strong>Totalizer</strong></td>
+<td>Total kumulatif aliran maju (<em>pos</em>) dan balik (<em>neg</em>) yang dihitung meter.</td>
+</tr>
+<tr>
+<td><strong>Volume bersih</strong></td>
+<td>Volume maju dikurangi volume balik dalam satu periode.</td>
+</tr>
+<tr>
+<td><strong>Kualitas sinyal (Q)</strong></td>
+<td>Mutu sinyal ultrasonik (0–99).</td>
+</tr>
+<tr>
+<td><strong>Time ratio</strong></td>
+<td>Rasio waktu tempuh terukur dengan perkiraan (normal ±100 %).</td>
+</tr>
+<tr>
+<td><strong>Alert</strong></td>
+<td>Peringatan yang dibuat sistem saat aturan pemeriksaan terlanggar.</td>
+</tr>
+<tr>
+<td><strong>SRS</strong></td>
+<td><em>Software Requirements Specification</em>.</td>
+</tr>
+<tr>
+<td><strong>FR / NFR</strong></td>
+<td>Kebutuhan fungsional / non-fungsional.</td>
+</tr>
+<tr>
+<td><strong>UC</strong></td>
+<td><em>Use case</em>.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="14-referensi">1.4 Referensi</h3>
+<ul>
+<li>Manual pengguna: <a href="../manual/MANUAL.md">docs/manual/MANUAL.md</a></li>
+<li>Manual router BLIIoT R40A</li>
+<li>Manual converter TUF-2000 (register Modbus)</li>
+<li>IEEE 830 / ISO/IEC/IEEE 29148: struktur SRS</li>
+</ul>
+<hr />
+<h2 id="2-deskripsi-umum-sistem">2. Deskripsi umum sistem</h2>
+<h3 id="21-perspektif-produk-dan-arsitektur">2.1 Perspektif produk dan arsitektur</h3>
+<p>Flowmon adalah sistem mandiri yang berjalan di server (Docker di produksi) dan dibuka lewat browser.</p>
+<figure class="dg"><pre class="mermaid">flowchart LR
+    subgraph Lapangan[&quot;Lokasi pompa&quot;]
+        M1[&quot;Flow meter 1&lt;br/&gt;(slave 1)&quot;]
+        M2[&quot;Flow meter 2&lt;br/&gt;(slave 2)&quot;]
+        R[&quot;Router R40A&lt;br/&gt;(4G)&quot;]
+        M1 -- &quot;RS485 / Modbus&quot; --- R
+        M2 -- &quot;RS485 / Modbus&lt;br/&gt;(daisy chain)&quot; --- R
+    end
+    subgraph Server[&quot;Server Flowmon&quot;]
+        B[&quot;Broker MQTT&lt;br/&gt;(Mosquitto)&quot;]
+        L[&quot;Proses listener&lt;br/&gt;flowmon:listen&quot;]
+        SCH[&quot;Penjadwal&lt;br/&gt;(scheduler)&quot;]
+        W[&quot;Aplikasi web&lt;br/&gt;(Laravel)&quot;]
+        DB[(&quot;PostgreSQL&quot;)]
+        B --&gt; L --&gt; DB
+        SCH -- &quot;hitung jendela tiap jam&lt;br/&gt;cek alert tiap menit&quot; --&gt; DB
+        W &lt;--&gt; DB
+    end
+    R -- &quot;MQTT (JSON sensorDatas)&quot; --&gt; B
+    U[&quot;Pengguna&lt;br/&gt;(browser PC / HP)&quot;] -- &quot;HTTPS&quot; --&gt; W
+</pre></figure>
+<h3 id="22-fungsi-utama">2.2 Fungsi utama</h3>
+<ol>
+<li><strong>Akuisisi data</strong>: menerima, menyimpan, dan mengurai pesan MQTT dari R40A untuk beberapa meter sekaligus.</li>
+<li><strong>Perhitungan volume</strong>: volume harian, per jam, berjalan (hari ini), dan rentang bebas, lengkap dengan label kualitas data.</li>
+<li><strong>Pemantauan</strong>: ringkasan, grafik, dan kesehatan meter dengan pembaruan otomatis.</li>
+<li><strong>Alert</strong>: pemeriksaan otomatis tiap menit, pembukaan dan penutupan alert otomatis.</li>
+<li><strong>Laporan</strong>: ekspor pemakaian harian ke CSV.</li>
+<li><strong>Pengaturan</strong>: jam mulai hari, meter dan mapping, aturan alert, kata sandi.</li>
+</ol>
+<h3 id="23-karakteristik-pengguna">2.3 Karakteristik pengguna</h3>
+<table>
+<thead>
+<tr>
+<th>Pengguna</th>
+<th>Deskripsi</th>
+<th>Akses</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Pengguna (operator/admin)</strong></td>
+<td>Staf operasional yang memantau pemakaian air dan menindaklanjuti alert. Tidak perlu latar belakang IT.</td>
+<td>Semua menu web. Satu akun bersama, satu peran.</td>
+</tr>
+<tr>
+<td><strong>Teknisi / admin server</strong></td>
+<td>Memasang server, mengatur router dan mapping, menjalankan perintah perawatan.</td>
+<td>Konsol server (perintah <code>flowmon:*</code>) + menu web.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="24-lingkungan-operasi">2.4 Lingkungan operasi</h3>
+<table>
+<thead>
+<tr>
+<th>Komponen</th>
+<th>Spesifikasi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Server</td>
+<td>Linux (Docker) di produksi; Windows untuk pengembangan lokal</td>
+</tr>
+<tr>
+<td>Runtime</td>
+<td>PHP 8.5, Laravel 13</td>
+</tr>
+<tr>
+<td>Database</td>
+<td>PostgreSQL 16 (pengujian otomatis memakai SQLite)</td>
+</tr>
+<tr>
+<td>Broker MQTT</td>
+<td>Mosquitto (port 1883, dengan username/password)</td>
+</tr>
+<tr>
+<td>Browser</td>
+<td>Chrome, Edge, Firefox, Safari versi terbaru (PC dan HP)</td>
+</tr>
+<tr>
+<td>Perangkat lapangan</td>
+<td>Converter TUF-2000 (RS485/Modbus), router BLIIoT R40A</td>
+</tr>
+</tbody>
+</table>
+<h3 id="25-batasan">2.5 Batasan</h3>
+<ul>
+<li>Data hanya masuk lewat MQTT dengan format <code>sensorDatas</code> R40A (atau JSON datar dengan nama kolom yang sama).</li>
+<li>Satu R40A bisa mengirim data beberapa meter dalam satu pesan; pemisahan per meter dilakukan dengan <strong>mapping</strong> per meter.</li>
+<li>R40A memecah data menjadi beberapa pesan (±11 titik per pesan) dengan waktu yang sama; sistem harus menggabungkannya.</li>
+<li>Nilai sinyal up/down dari register bernilai mentah dan diskalakan di perangkat lunak (÷ 40,95) agar sama dengan layar converter.</li>
+<li>Hanya satu peran pengguna; tidak ada pendaftaran akun dari web.</li>
+</ul>
+<h3 id="26-asumsi-dan-ketergantungan">2.6 Asumsi dan ketergantungan</h3>
+<ul>
+<li>Jam server tersinkron (NTP); waktu disimpan dalam UTC dan ditampilkan dalam zona waktu aplikasi.</li>
+<li>Koneksi 4G di lokasi tersedia sebagian besar waktu; celah data ditandai, bukan dihilangkan.</li>
+<li>Proses <code>flowmon:listen</code> dan penjadwal (<code>schedule:run</code> / <code>schedule:work</code>) selalu berjalan di server.</li>
+</ul>
+<hr />
+<h2 id="3-kebutuhan-fungsional">3. Kebutuhan fungsional</h2>
+<p>Prioritas: <strong>W</strong> = wajib, <strong>P</strong> = penting, <strong>O</strong> = opsional.</p>
+<h3 id="31-autentikasi-dan-akun">3.1 Autentikasi dan akun</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Kebutuhan</th>
+<th>Prioritas</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FR-01</td>
+<td>Sistem harus meminta <strong>username dan kata sandi</strong> sebelum menampilkan halaman apa pun selain halaman masuk.</td>
+<td>W</td>
+</tr>
+<tr>
+<td>FR-02</td>
+<td>Sistem harus membatasi percobaan masuk menjadi <strong>5 kali per menit</strong> dan menampilkan pesan yang jelas bila salah.</td>
+<td>W</td>
+</tr>
+<tr>
+<td>FR-03</td>
+<td>Pengguna harus bisa <strong>keluar</strong> (logout); sesi dihapus dan token CSRF diperbarui.</td>
+<td>W</td>
+</tr>
+<tr>
+<td>FR-04</td>
+<td>Pengguna harus bisa <strong>mengganti kata sandi</strong> dengan memasukkan kata sandi lama; kata sandi baru minimal <strong>10 karakter</strong> dan harus diulang sama.</td>
+<td>W</td>
+</tr>
+<tr>
+<td>FR-05</td>
+<td>Satu akun boleh dipakai di beberapa perangkat secara bersamaan (sesi per browser).</td>
+<td>P</td>
+</tr>
+<tr>
+<td>FR-06</td>
+<td>Akun awal, aturan alert default, dan pengaturan awal dibuat lewat perintah <code>flowmon:init</code>.</td>
+<td>W</td>
+</tr>
+</tbody>
+</table>
+<h3 id="32-akuisisi-data">3.2 Akuisisi data</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Kebutuhan</th>
+<th>Prioritas</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FR-07</td>
+<td>Sistem harus berlangganan topik MQTT yang diatur (<code>MQTT_TOPIC</code>) dan <strong>menyimpan setiap pesan mentah</strong> beserta waktu terima sebelum diolah.</td>
+<td>W</td>
+</tr>
+<tr>
+<td>FR-08</td>
+<td>Setiap pesan harus diurai <strong>satu kali per meter aktif</strong> yang menerima topik tersebut, memakai mapping meter itu, sehingga satu pesan bisa menghasilkan pembacaan untuk beberapa meter.</td>
+<td>W</td>
+</tr>
+<tr>
+<td>FR-09</td>
+<td>Pembacaan dengan meter dan waktu ukur yang sama harus <strong>digabung</strong> (melengkapi kolom kosong), bukan diduplikasi.</td>
+<td>W</td>
+</tr>
+<tr>
+<td>FR-10</td>
+<td>Setiap pesan harus diberi status <strong>ok / diabaikan / gagal</strong> beserta alasannya (misalnya <em>M2: meter tidak merespons</em>).</td>
+<td>W</td>
+</tr>
+<tr>
+<td>FR-11</td>
+<td>Bila database tidak bisa ditulis, pesan disimpan ke <strong>file cadangan</strong> dan diproses ulang otomatis setiap 60 detik.</td>
+<td>P</td>
+</tr>
+<tr>
+<td>FR-12</td>
+<td>Bila koneksi broker putus, listener harus <strong>menyambung ulang</strong> otomatis dengan jeda bertambah (1, 2, 4 … maks. 60 detik).</td>
+<td>W</td>
+</tr>
+<tr>
+<td>FR-13</td>
+<td>Teknisi bisa <strong>memproses ulang</strong> pesan yang diabaikan/gagal (<code>flowmon:reprocess</code>), misalnya setelah mapping diperbaiki.</td>
+<td>P</td>
+</tr>
+<tr>
+<td>FR-14</td>
+<td>Nilai sinyal upstream/downstream diskalakan ke rentang 0–99,9 seperti tampilan converter.</td>
+<td>P</td>
+</tr>
+</tbody>
+</table>
+<h3 id="33-perhitungan-volume">3.3 Perhitungan volume</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Kebutuhan</th>
+<th>Prioritas</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FR-15</td>
+<td>Sistem harus menghitung <strong>volume bersih harian</strong> (maju − balik) per meter untuk jendela jam mulai → jam mulai berikutnya (default 09:00).</td>
+<td>W</td>
+</tr>
+<tr>
+<td>FR-16</td>
+<td>Setiap hari diberi label kualitas: <strong>Lengkap</strong>, <strong>Data bolong</strong> (celah &gt; 5 menit), <strong>Perlu dicek</strong> (totalizer tidak cocok dengan integrasi laju aliran), <strong>Tidak ada data</strong>.</td>
+<td>W</td>
+</tr>
+<tr>
+<td>FR-17</td>
+<td>Sistem harus mendeteksi <strong>reset/lonjakan totalizer</strong> agar tidak terhitung sebagai pemakaian.</td>
+<td>W</td>
+</tr>
+<tr>
+<td>FR-18</td>
+<td>Jendela harian dihitung ulang <strong>setiap jam</strong> untuk 3 hari terakhir (<code>flowmon:recalc</code>).</td>
+<td>W</td>
+</tr>
+<tr>
+<td>FR-19</td>
+<td>Sistem harus menampilkan volume <strong>hari ini (berjalan)</strong>, <strong>jam ini</strong>, <strong>kemarin</strong>, dan <strong>rata-rata 7 hari</strong>.</td>
+<td>W</td>
+</tr>
+<tr>
+<td>FR-20</td>
+<td>Sistem harus menampilkan volume <strong>per jam</strong> untuk hari ini dan untuk hari mana pun yang dipilih.</td>
+<td>W</td>
+</tr>
+<tr>
+<td>FR-21</td>
+<td>Pengguna bisa menghitung volume untuk <strong>rentang bebas</strong> (tanggal + jam), maksimal <strong>31 hari</strong>.</td>
+<td>P</td>
+</tr>
+</tbody>
+</table>
+<h3 id="34-pemantauan-dan-laporan">3.4 Pemantauan dan laporan</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Kebutuhan</th>
+<th>Prioritas</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FR-22</td>
+<td><strong>Ringkasan</strong>: kartu per meter (status online/offline, air keluar hari ini, laju aliran), angka utama hari ini, totalizer net, grafik per jam dan 14 hari, ringkasan kesehatan, dan 3 alert terbaru.</td>
+<td>W</td>
+</tr>
+<tr>
+<td>FR-23</td>
+<td>Meter dianggap <strong>online</strong> bila data terakhir berumur ≤ 5 menit.</td>
+<td>W</td>
+</tr>
+<tr>
+<td>FR-24</td>
+<td><strong>Pemakaian Harian</strong>: daftar per hari (15 per halaman) dengan status kualitas, grafik per hari yang bisa diklik untuk rincian per jam.</td>
+<td>W</td>
+</tr>
+<tr>
+<td>FR-25</td>
+<td><strong>Ekspor CSV</strong> pemakaian harian untuk rentang tanggal yang dipilih.</td>
+<td>W</td>
+</tr>
+<tr>
+<td>FR-26</td>
+<td><strong>Grafik Aliran</strong>: laju aliran, kecepatan, kualitas sinyal, dan time ratio untuk 24 jam / 7 hari / 30 hari, lengkap dengan garis batas alert, tooltip, dan tabel data.</td>
+<td>W</td>
+</tr>
+<tr>
+<td>FR-27</td>
+<td><strong>Kesehatan Meter</strong>: nilai terkini dan ringkasan 24 jam untuk kualitas sinyal, time ratio, kekuatan sinyal, dan kode error, serta status setiap aturan alert.</td>
+<td>W</td>
+</tr>
+<tr>
+<td>FR-28</td>
+<td><strong>Log Data</strong>: daftar pembacaan (50 per halaman) dan pesan masuk (30 per halaman) dengan filter tanggal dan status.</td>
+<td>P</td>
+</tr>
+<tr>
+<td>FR-29</td>
+<td>Halaman Ringkasan dan Kesehatan <strong>diperbarui otomatis</strong> setiap 15 detik, Grafik setiap 60 detik; pengguna bisa menjeda.</td>
+<td>P</td>
+</tr>
+</tbody>
+</table>
+<h3 id="35-alert">3.5 Alert</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Kebutuhan</th>
+<th>Prioritas</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FR-30</td>
+<td>Sistem harus memeriksa aturan alert <strong>setiap menit</strong> untuk setiap meter aktif (<code>flowmon:check-alerts</code>).</td>
+<td>W</td>
+</tr>
+<tr>
+<td>FR-31</td>
+<td>Aturan yang didukung: meter offline, kode error, kualitas sinyal rendah, sinyal up/down lemah, time ratio di luar rentang, aliran balik, tidak ada aliran terlalu lama, data harian tidak lengkap. Aturan <em>jam meter tidak tepat</em> tersedia di daftar tetapi <strong>belum memiliki pemeriksaan</strong>.</td>
+<td>W</td>
+</tr>
+<tr>
+<td>FR-32</td>
+<td>Aturan berbasis pembacaan memakai parameter <strong>&quot;setelah N pembacaan berturut-turut&quot;</strong> untuk mencegah alert palsu.</td>
+<td>W</td>
+</tr>
+<tr>
+<td>FR-33</td>
+<td>Alert <strong>terbuka</strong> otomatis saat kondisi terjadi dan <strong>tertutup</strong> otomatis saat kondisi normal; maksimal satu alert terbuka per aturan + meter + jendela.</td>
+<td>W</td>
+</tr>
+<tr>
+<td>FR-34</td>
+<td>Alert milik aturan atau meter yang dimatikan ditutup otomatis.</td>
+<td>P</td>
+</tr>
+<tr>
+<td>FR-35</td>
+<td>Pengguna bisa melihat alert <strong>perlu perhatian</strong> dan <strong>riwayat</strong>, menandai satu atau semua alert <strong>dilihat</strong>; jumlah alert belum dilihat tampil di menu dan ikon lonceng.</td>
+<td>W</td>
+</tr>
+</tbody>
+</table>
+<h3 id="36-pengaturan">3.6 Pengaturan</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Kebutuhan</th>
+<th>Prioritas</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FR-36</td>
+<td>Pengguna bisa mengubah <strong>jam mulai hari</strong> (format 24 jam); berlaku untuk hari yang dihitung setelahnya.</td>
+<td>P</td>
+</tr>
+<tr>
+<td>FR-37</td>
+<td>Pengguna bisa <strong>menambah</strong> dan <strong>mengubah</strong> meter: kode, nama, topik MQTT (opsional), mapping JSON, urutan tampil, dan aktif/nonaktif. Riwayat meter nonaktif tetap disimpan.</td>
+<td>W</td>
+</tr>
+<tr>
+<td>FR-38</td>
+<td>Pengguna bisa mengubah <strong>parameter</strong> dan <strong>status aktif</strong> setiap aturan alert.</td>
+<td>W</td>
+</tr>
+<tr>
+<td>FR-39</td>
+<td>Pengaturan lanjutan: aktifkan pemeriksaan kecocokan volume dengan <em>Net Acc</em> meter.</td>
+<td>O</td>
+</tr>
+</tbody>
+</table>
+<h3 id="37-antarmuka-umum">3.7 Antarmuka umum</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Kebutuhan</th>
+<th>Prioritas</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FR-40</td>
+<td>Tampilan tersedia dalam <strong>bahasa Inggris (default) dan Indonesia</strong>; pilihan disimpan di cookie.</td>
+<td>P</td>
+</tr>
+<tr>
+<td>FR-41</td>
+<td>Tema <strong>terang dan gelap</strong>; mengikuti pengaturan perangkat bila belum dipilih; pilihan disimpan di browser.</td>
+<td>P</td>
+</tr>
+<tr>
+<td>FR-42</td>
+<td>Menu samping bisa <strong>diciutkan</strong> (PC) atau dibuka sebagai laci (HP).</td>
+<td>P</td>
+</tr>
+<tr>
+<td>FR-43</td>
+<td>Istilah teknis diberi penjelasan singkat lewat ikon <strong>?</strong>.</td>
+<td>O</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="4-kebutuhan-non-fungsional">4. Kebutuhan non-fungsional</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Kategori</th>
+<th>Kebutuhan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NFR-01</td>
+<td>Keandalan</td>
+<td>Tidak ada pesan yang hilang saat database bermasalah (cadangan file, FR-11); listener menyambung ulang sendiri (FR-12).</td>
+</tr>
+<tr>
+<td>NFR-02</td>
+<td>Keandalan</td>
+<td>Perhitungan volume bersifat <strong>idempoten</strong>: menghitung ulang jendela yang sama menghasilkan nilai yang sama; jendela berisi hasil tidak ditimpa oleh &quot;tidak ada data&quot;.</td>
+</tr>
+<tr>
+<td>NFR-03</td>
+<td>Integritas data</td>
+<td>Pesan mentah selalu disimpan sehingga data bisa diproses ulang. Kolom total (<code>pos_total</code>, <code>neg_total</code>) dihitung database (<em>generated column</em>).</td>
+</tr>
+<tr>
+<td>NFR-04</td>
+<td>Kinerja</td>
+<td>Halaman utama tampil &lt; 2 detik untuk data 1 tahun per meter pada server standar; data grafik dirata-ratakan per interval.</td>
+</tr>
+<tr>
+<td>NFR-05</td>
+<td>Kinerja</td>
+<td>Pesan MQTT diolah &lt; 1 detik sejak diterima.</td>
+</tr>
+<tr>
+<td>NFR-06</td>
+<td>Keamanan</td>
+<td>Kata sandi disimpan sebagai hash (bcrypt); semua formulir dilindungi CSRF; percobaan login dan ganti sandi dibatasi 5/menit.</td>
+</tr>
+<tr>
+<td>NFR-07</td>
+<td>Keamanan</td>
+<td>Broker MQTT memakai username/password; kredensial disimpan di <code>.env</code>, bukan di kode. Produksi diakses lewat HTTPS.</td>
+</tr>
+<tr>
+<td>NFR-08</td>
+<td>Kegunaan</td>
+<td>Bisa dipakai operator non-IT: label jelas, status selalu dengan ikon + teks (tidak hanya warna), angka memakai font monospace.</td>
+</tr>
+<tr>
+<td>NFR-09</td>
+<td>Kegunaan</td>
+<td>Responsif untuk layar HP (≥ 360 px) sampai monitor lebar.</td>
+</tr>
+<tr>
+<td>NFR-10</td>
+<td>Aksesibilitas</td>
+<td>Kontras teks memenuhi WCAG AA; elemen bisa difokus dengan keyboard; grafik punya tabel data alternatif.</td>
+</tr>
+<tr>
+<td>NFR-11</td>
+<td>Pemeliharaan</td>
+<td>Teks antarmuka memakai sistem terjemahan (<code>lang/id.json</code>); aturan alert terdaftar di satu katalog (<code>AlertRuleCatalog</code>).</td>
+</tr>
+<tr>
+<td>NFR-12</td>
+<td>Pengujian</td>
+<td>Tersedia uji otomatis (PHPUnit) untuk parser, perhitungan jendela, penerima multi-meter, dan pemeriksa alert.</td>
+</tr>
+<tr>
+<td>NFR-13</td>
+<td>Portabilitas</td>
+<td>Berjalan di Docker (produksi) maupun lokal (<code>php artisan serve</code>).</td>
+</tr>
+<tr>
+<td>NFR-14</td>
+<td>Waktu</td>
+<td>Semua waktu disimpan dalam UTC; tampilan memakai zona waktu aplikasi dan format 24 jam.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="5-kebutuhan-antarmuka">5. Kebutuhan antarmuka</h2>
+<h3 id="51-antarmuka-pengguna">5.1 Antarmuka pengguna</h3>
+<p>Aplikasi web dengan menu: <strong>Ringkasan, Pemakaian Harian, Grafik Aliran, Kesehatan Meter, Alert, Log Data, Pengaturan</strong>. Rincian tiap layar ada di <a href="../manual/MANUAL.md">manual pengguna</a>.</p>
+<h3 id="52-antarmuka-perangkat-keras">5.2 Antarmuka perangkat keras</h3>
+<table>
+<thead>
+<tr>
+<th>Perangkat</th>
+<th>Antarmuka</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Converter TUF-2000</td>
+<td>RS485 Modbus RTU, alamat slave berbeda per meter (M1 = 1, M2 = 2)</td>
+</tr>
+<tr>
+<td>Router R40A</td>
+<td>Membaca register Modbus secara berkala, mengirim lewat 4G ke broker MQTT</td>
+</tr>
+</tbody>
+</table>
+<h3 id="53-antarmuka-komunikasi-format-pesan-mqtt">5.3 Antarmuka komunikasi (format pesan MQTT)</h3>
+<p>Contoh pesan R40A yang diterima:</p>
+<pre><code class="language-json">{
+  &quot;sensorDatas&quot;: [
+    { &quot;flag&quot;: &quot;REG21014&quot;, &quot;value&quot;: &quot;23.41&quot;, &quot;status&quot;: &quot;1&quot; },
+    { &quot;flag&quot;: &quot;REG21018&quot;, &quot;value&quot;: &quot;48613&quot;, &quot;status&quot;: &quot;1&quot; }
+  ],
+  &quot;time&quot;: &quot;1766600000&quot;
+}
+</code></pre>
+<ul>
+<li><code>flag</code> dicocokkan dengan <strong>mapping</strong> meter, misalnya <code>&quot;flow_rate&quot;: &quot;REG21014&quot;</code>.</li>
+<li><code>time</code> (detik Unix) menjadi waktu ukur. Bila tidak ada, dipakai waktu terima.</li>
+<li>Kolom yang bisa dipetakan: <code>flow_rate</code>, <code>velocity</code>, <code>sound_speed</code>, <code>pos_int</code>, <code>pos_frac</code>, <code>neg_int</code>, <code>neg_frac</code>, <code>error_code</code>, <code>working_step</code>/<code>step_q</code>, <code>signal_quality</code>, <code>signal_up</code>, <code>signal_down</code>, <code>time_ratio</code>, <code>net_acc</code>, <code>net_today</code>.</li>
+</ul>
+<h3 id="54-antarmuka-perangkat-lunak">5.4 Antarmuka perangkat lunak</h3>
+<table>
+<thead>
+<tr>
+<th>Komponen</th>
+<th>Kegunaan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PostgreSQL 16</td>
+<td>Penyimpanan utama (jsonb, <em>generated column</em>, <em>partial index</em>)</td>
+</tr>
+<tr>
+<td>Mosquitto</td>
+<td>Broker MQTT</td>
+</tr>
+<tr>
+<td><code>php-mqtt/client</code></td>
+<td>Klien MQTT di proses listener</td>
+</tr>
+<tr>
+<td>Penjadwal Laravel</td>
+<td><code>flowmon:recalc</code> tiap jam, <code>flowmon:check-alerts</code> tiap menit</td>
+</tr>
+</tbody>
+</table>
+<h3 id="55-perintah-konsol-untuk-teknisi">5.5 Perintah konsol (untuk teknisi)</h3>
+<table>
+<thead>
+<tr>
+<th>Perintah</th>
+<th>Fungsi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>flowmon:init</code></td>
+<td>Membuat akun admin, aturan alert default, dan pengaturan awal</td>
+</tr>
+<tr>
+<td><code>flowmon:listen</code></td>
+<td>Menjalankan penerima MQTT (harus selalu berjalan)</td>
+</tr>
+<tr>
+<td><code>flowmon:recalc {days=3}</code></td>
+<td>Menghitung ulang jendela harian N hari terakhir</td>
+</tr>
+<tr>
+<td><code>flowmon:check-alerts</code></td>
+<td>Menjalankan pemeriksaan alert sekali</td>
+</tr>
+<tr>
+<td><code>flowmon:reprocess</code></td>
+<td>Memproses ulang pesan yang diabaikan/gagal</td>
+</tr>
+<tr>
+<td><code>flowmon:publish-test {count}</code></td>
+<td>Mengirim pesan contoh (hanya untuk uji lokal)</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="6-use-case">6. Use case</h2>
+<h3 id="61-aktor">6.1 Aktor</h3>
+<table>
+<thead>
+<tr>
+<th>Aktor</th>
+<th>Jenis</th>
+<th>Deskripsi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Pengguna</strong></td>
+<td>Utama (manusia)</td>
+<td>Operator/admin yang memakai aplikasi web.</td>
+</tr>
+<tr>
+<td><strong>Teknisi</strong></td>
+<td>Utama (manusia)</td>
+<td>Menjalankan perintah konsol dan mengatur mapping meter. Juga bisa melakukan semua yang dilakukan Pengguna.</td>
+</tr>
+<tr>
+<td><strong>Router R40A</strong></td>
+<td>Sistem eksternal</td>
+<td>Mengirim data meter lewat broker MQTT.</td>
+</tr>
+<tr>
+<td><strong>Penjadwal</strong></td>
+<td>Waktu (sistem)</td>
+<td>Memicu perhitungan jendela dan pemeriksaan alert secara berkala.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="62-diagram-use-case">6.2 Diagram use case</h3>
+<figure class="dg"><pre class="mermaid">flowchart LR
+    P([&quot;👤 Pengguna&quot;])
+    T([&quot;👤 Teknisi&quot;])
+    R([&quot;📡 Router R40A&quot;])
+    J([&quot;⏱ Penjadwal&quot;])
+
+    subgraph SYS[&quot;Sistem Flowmon&quot;]
+        direction TB
+        UC01([&quot;UC-01 Masuk&quot;])
+        UC02([&quot;UC-02 Keluar&quot;])
+        UC03([&quot;UC-03 Lihat ringkasan&quot;])
+        UC04([&quot;UC-04 Lihat pemakaian harian &amp; per jam&quot;])
+        UC05([&quot;UC-05 Hitung rentang bebas&quot;])
+        UC06([&quot;UC-06 Ekspor CSV&quot;])
+        UC07([&quot;UC-07 Lihat grafik aliran&quot;])
+        UC08([&quot;UC-08 Lihat kesehatan meter&quot;])
+        UC09([&quot;UC-09 Kelola alert&quot;])
+        UC10([&quot;UC-10 Lihat log data&quot;])
+        UC11([&quot;UC-11 Terima data meter&quot;])
+        UC12([&quot;UC-12 Hitung pemakaian harian&quot;])
+        UC13([&quot;UC-13 Periksa alert&quot;])
+        UC14([&quot;UC-14 Atur jam mulai hari&quot;])
+        UC15([&quot;UC-15 Kelola meter &amp; mapping&quot;])
+        UC16([&quot;UC-16 Atur aturan alert&quot;])
+        UC17([&quot;UC-17 Ganti kata sandi&quot;])
+        UC18([&quot;UC-18 Ganti bahasa &amp; tema&quot;])
+        UC19([&quot;UC-19 Inisialisasi sistem&quot;])
+        UC20([&quot;UC-20 Proses ulang pesan&quot;])
+    end
+
+    P --- UC01 &amp; UC02 &amp; UC03 &amp; UC04 &amp; UC05 &amp; UC06 &amp; UC07
+    P --- UC08 &amp; UC09 &amp; UC10 &amp; UC14 &amp; UC16 &amp; UC17 &amp; UC18
+    T --- UC15 &amp; UC19 &amp; UC20
+    UC11 --- R
+    UC12 --- J
+    UC13 --- J
+
+    UC06 -. &quot;«extend»&quot; .-&gt; UC04
+    UC05 -. &quot;«extend»&quot; .-&gt; UC04
+    UC20 -. &quot;«include»&quot; .-&gt; UC11
+    UC15 -. &quot;«extend»&quot; .-&gt; UC20
+</pre></figure>
+<blockquote>
+<p>Semua use case Pengguna (kecuali UC-01 dan UC-18) mensyaratkan pengguna sudah <strong>masuk</strong> (UC-01).
+Teknisi juga dapat melakukan semua use case Pengguna.</p>
+</blockquote>
+<h3 id="63-daftar-use-case">6.3 Daftar use case</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Nama</th>
+<th>Aktor</th>
+<th>Ringkasan</th>
+<th>FR</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>UC-01</td>
+<td>Masuk</td>
+<td>Pengguna</td>
+<td>Masuk dengan username dan kata sandi.</td>
+<td>FR-01, 02, 05</td>
+</tr>
+<tr>
+<td>UC-02</td>
+<td>Keluar</td>
+<td>Pengguna</td>
+<td>Mengakhiri sesi.</td>
+<td>FR-03</td>
+</tr>
+<tr>
+<td>UC-03</td>
+<td>Lihat ringkasan</td>
+<td>Pengguna</td>
+<td>Melihat air keluar hari ini, totalizer, grafik per jam/hari, kesehatan, alert terbaru.</td>
+<td>FR-19, 20, 22, 23, 29</td>
+</tr>
+<tr>
+<td>UC-04</td>
+<td>Lihat pemakaian harian &amp; per jam</td>
+<td>Pengguna</td>
+<td>Melihat daftar per hari dan rincian per jam.</td>
+<td>FR-15, 16, 20, 24</td>
+</tr>
+<tr>
+<td>UC-05</td>
+<td>Hitung rentang bebas</td>
+<td>Pengguna</td>
+<td>Menghitung volume pada rentang tanggal/jam tertentu.</td>
+<td>FR-21</td>
+</tr>
+<tr>
+<td>UC-06</td>
+<td>Ekspor CSV</td>
+<td>Pengguna</td>
+<td>Mengunduh pemakaian harian ke CSV.</td>
+<td>FR-25</td>
+</tr>
+<tr>
+<td>UC-07</td>
+<td>Lihat grafik aliran</td>
+<td>Pengguna</td>
+<td>Melihat tren aliran dan sinyal 24 jam/7 hari/30 hari.</td>
+<td>FR-26, 29</td>
+</tr>
+<tr>
+<td>UC-08</td>
+<td>Lihat kesehatan meter</td>
+<td>Pengguna</td>
+<td>Melihat sinyal, time ratio, kode error, status aturan.</td>
+<td>FR-27, 29</td>
+</tr>
+<tr>
+<td>UC-09</td>
+<td>Kelola alert</td>
+<td>Pengguna</td>
+<td>Melihat alert dan menandainya dilihat.</td>
+<td>FR-35</td>
+</tr>
+<tr>
+<td>UC-10</td>
+<td>Lihat log data</td>
+<td>Pengguna</td>
+<td>Melihat pembacaan dan pesan masuk mentah.</td>
+<td>FR-28</td>
+</tr>
+<tr>
+<td>UC-11</td>
+<td>Terima data meter</td>
+<td>Router R40A</td>
+<td>Menerima, menyimpan, dan mengurai pesan MQTT.</td>
+<td>FR-07 s.d. FR-12, FR-14</td>
+</tr>
+<tr>
+<td>UC-12</td>
+<td>Hitung pemakaian harian</td>
+<td>Penjadwal</td>
+<td>Menghitung ulang jendela harian setiap jam.</td>
+<td>FR-15 s.d. FR-18</td>
+</tr>
+<tr>
+<td>UC-13</td>
+<td>Periksa alert</td>
+<td>Penjadwal</td>
+<td>Membuka/menutup alert setiap menit.</td>
+<td>FR-30 s.d. FR-34</td>
+</tr>
+<tr>
+<td>UC-14</td>
+<td>Atur jam mulai hari</td>
+<td>Pengguna</td>
+<td>Mengubah awal hari pemakaian.</td>
+<td>FR-36</td>
+</tr>
+<tr>
+<td>UC-15</td>
+<td>Kelola meter &amp; mapping</td>
+<td>Teknisi</td>
+<td>Menambah/mengubah meter dan mapping.</td>
+<td>FR-37</td>
+</tr>
+<tr>
+<td>UC-16</td>
+<td>Atur aturan alert</td>
+<td>Pengguna</td>
+<td>Mengubah batas dan aktif/nonaktif aturan.</td>
+<td>FR-38</td>
+</tr>
+<tr>
+<td>UC-17</td>
+<td>Ganti kata sandi</td>
+<td>Pengguna</td>
+<td>Mengganti kata sandi akun.</td>
+<td>FR-04</td>
+</tr>
+<tr>
+<td>UC-18</td>
+<td>Ganti bahasa &amp; tema</td>
+<td>Pengguna</td>
+<td>Memilih EN/ID dan terang/gelap.</td>
+<td>FR-40, 41, 42</td>
+</tr>
+<tr>
+<td>UC-19</td>
+<td>Inisialisasi sistem</td>
+<td>Teknisi</td>
+<td>Membuat akun dan data awal (<code>flowmon:init</code>).</td>
+<td>FR-06</td>
+</tr>
+<tr>
+<td>UC-20</td>
+<td>Proses ulang pesan</td>
+<td>Teknisi</td>
+<td>Memproses ulang pesan diabaikan/gagal.</td>
+<td>FR-13</td>
+</tr>
+</tbody>
+</table>
+<h3 id="64-spesifikasi-use-case-utama">6.4 Spesifikasi use case utama</h3>
+<h4 id="uc-01-masuk">UC-01 Masuk</h4>
+<table>
+<thead>
+<tr>
+<th>Bagian</th>
+<th>Isi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Aktor</td>
+<td>Pengguna</td>
+</tr>
+<tr>
+<td>Prakondisi</td>
+<td>Akun sudah dibuat (UC-19). Pengguna belum masuk.</td>
+</tr>
+<tr>
+<td>Alur utama</td>
+<td>1. Pengguna membuka Flowmon. 2. Sistem menampilkan halaman masuk. 3. Pengguna mengisi username dan kata sandi lalu menekan <strong>Masuk</strong>. 4. Sistem memvalidasi. 5. Sistem membuat sesi baru dan membuka <strong>Ringkasan</strong> (atau halaman yang dituju sebelumnya).</td>
+</tr>
+<tr>
+<td>Alur alternatif</td>
+<td>4a. Data kosong → sistem menampilkan pesan &quot;isi username/kata sandi&quot;. 4b. Data salah → sistem menampilkan &quot;username atau kata sandi salah&quot;, username tetap terisi. 4c. Lebih dari 5 percobaan/menit → sistem menolak sementara (HTTP 429).</td>
+</tr>
+<tr>
+<td>Pascakondisi</td>
+<td>Sesi aktif; menu dapat diakses.</td>
+</tr>
+</tbody>
+</table>
+<h4 id="uc-04-lihat-pemakaian-harian--per-jam">UC-04 Lihat pemakaian harian &amp; per jam</h4>
+<table>
+<thead>
+<tr>
+<th>Bagian</th>
+<th>Isi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Aktor</td>
+<td>Pengguna</td>
+</tr>
+<tr>
+<td>Prakondisi</td>
+<td>Sudah masuk. Ada data jendela harian.</td>
+</tr>
+<tr>
+<td>Alur utama</td>
+<td>1. Pengguna membuka <strong>Pemakaian Harian</strong>. 2. Sistem menampilkan grafik dan tabel per hari untuk meter terpilih (15 hari per halaman). 3. Pengguna memilih meter lain (opsional). 4. Pengguna mengklik batang grafik atau tombol <strong>Per jam</strong>. 5. Sistem menghitung dan menampilkan 24 batang volume per jam untuk hari itu. 6. Pengguna menekan <strong>Tutup</strong>.</td>
+</tr>
+<tr>
+<td>Perluasan</td>
+<td>UC-05 (Rentang bebas), UC-06 (Ekspor CSV).</td>
+</tr>
+<tr>
+<td>Pascakondisi</td>
+<td>Tidak ada perubahan data.</td>
+</tr>
+</tbody>
+</table>
+<h4 id="uc-09-kelola-alert">UC-09 Kelola alert</h4>
+<table>
+<thead>
+<tr>
+<th>Bagian</th>
+<th>Isi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Aktor</td>
+<td>Pengguna</td>
+</tr>
+<tr>
+<td>Prakondisi</td>
+<td>Sudah masuk.</td>
+</tr>
+<tr>
+<td>Alur utama</td>
+<td>1. Pengguna membuka <strong>Alert</strong> (menu atau ikon lonceng). 2. Sistem menampilkan alert yang masih berlangsung atau belum dilihat. 3. Pengguna membaca detail alert dan menindaklanjuti di lapangan. 4. Pengguna menekan <strong>Tandai dilihat</strong>. 5. Sistem mengisi <code>seen_at</code> dan mengurangi angka di lonceng.</td>
+</tr>
+<tr>
+<td>Alur alternatif</td>
+<td>4a. Pengguna menekan <strong>Tandai semua dilihat</strong> → semua alert belum dilihat ditandai. 2a. Pengguna memilih tab <strong>Riwayat</strong> → sistem menampilkan semua alert (20 per halaman).</td>
+</tr>
+<tr>
+<td>Pascakondisi</td>
+<td>Alert bertanda dilihat. Status berlangsung/selesai tetap ditentukan UC-13.</td>
+</tr>
+</tbody>
+</table>
+<h4 id="uc-11-terima-data-meter">UC-11 Terima data meter</h4>
+<table>
+<thead>
+<tr>
+<th>Bagian</th>
+<th>Isi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Aktor</td>
+<td>Router R40A (melalui broker MQTT)</td>
+</tr>
+<tr>
+<td>Prakondisi</td>
+<td>Proses <code>flowmon:listen</code> berjalan dan tersambung ke broker. Minimal satu meter aktif.</td>
+</tr>
+<tr>
+<td>Alur utama</td>
+<td>1. R40A mengirim pesan ke topik. 2. Listener menerima pesan dan menyimpannya (status <code>baru</code>). 3. Untuk setiap meter aktif yang menerima topik itu, sistem mengurai pesan dengan mapping meter. 4. Sistem menyimpan pembacaan baru, atau melengkapi pembacaan dengan waktu yang sama. 5. Sistem menandai pesan <code>ok</code>.</td>
+</tr>
+<tr>
+<td>Alur alternatif</td>
+<td>2a. Database gagal → pesan ditulis ke file cadangan, diproses ulang tiap 60 detik. 3a. Tidak ada meter aktif untuk topik → status <code>diabaikan</code>. 3b. Tidak ada nilai yang cocok dengan mapping → status <code>diabaikan</code> + alasan. 3c. Sebagian meter gagal dibaca → status <code>ok</code> + catatan per meter. 3d. Pesan bukan JSON → status <code>gagal</code>. Koneksi putus → sambung ulang otomatis.</td>
+</tr>
+<tr>
+<td>Pascakondisi</td>
+<td>Pesan tersimpan dengan status; pembacaan tersedia untuk tampilan, perhitungan, dan alert.</td>
+</tr>
+</tbody>
+</table>
+<h4 id="uc-13-periksa-alert">UC-13 Periksa alert</h4>
+<table>
+<thead>
+<tr>
+<th>Bagian</th>
+<th>Isi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Aktor</td>
+<td>Penjadwal (setiap menit)</td>
+</tr>
+<tr>
+<td>Prakondisi</td>
+<td>Aturan alert sudah dibuat (UC-19).</td>
+</tr>
+<tr>
+<td>Alur utama</td>
+<td>1. Sistem menutup alert milik aturan/meter yang dimatikan. 2. Untuk setiap aturan aktif dan setiap meter aktif, sistem mengevaluasi kondisi pada data terbaru. 3. Bila kondisi terpenuhi (dan untuk aturan berbasis pembacaan, terjadi N kali berturut-turut) dan belum ada alert terbuka → buka alert baru. 4. Bila kondisi tidak terpenuhi dan ada alert terbuka → tutup alert.</td>
+</tr>
+<tr>
+<td>Pascakondisi</td>
+<td>Daftar alert terbuka sesuai kondisi terkini.</td>
+</tr>
+</tbody>
+</table>
+<h4 id="uc-15-kelola-meter--mapping">UC-15 Kelola meter &amp; mapping</h4>
+<table>
+<thead>
+<tr>
+<th>Bagian</th>
+<th>Isi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Aktor</td>
+<td>Teknisi</td>
+</tr>
+<tr>
+<td>Prakondisi</td>
+<td>Sudah masuk. Teknisi tahu nomor register R40A untuk meter tersebut.</td>
+</tr>
+<tr>
+<td>Alur utama</td>
+<td>1. Buka <strong>Pengaturan → Meter</strong>. 2. Buka baris meter atau <strong>Tambah meter</strong>. 3. Isi kode, nama, topik (opsional), mapping JSON, urutan, status aktif. 4. Tekan <strong>Simpan</strong>. 5. Sistem memvalidasi (kode unik, JSON valid, kolom mapping dikenal) dan menyimpan.</td>
+</tr>
+<tr>
+<td>Alur alternatif</td>
+<td>5a. Validasi gagal → pesan kesalahan di formulir, data tidak disimpan. 6. (Opsional) Teknisi menjalankan UC-20 agar pesan lama terbaca dengan mapping baru.</td>
+</tr>
+<tr>
+<td>Pascakondisi</td>
+<td>Pesan berikutnya diurai dengan mapping baru.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="7-activity-diagram">7. Activity diagram</h2>
+<h3 id="71-masuk-uc-01">7.1 Masuk (UC-01)</h3>
+<figure class="dg"><pre class="mermaid">flowchart TD
+    S((●)) --&gt; A[Pengguna membuka Flowmon]
+    A --&gt; B{Sudah punya sesi?}
+    B -- Ya --&gt; Z[Tampilkan Ringkasan]
+    B -- Tidak --&gt; C[Tampilkan halaman masuk]
+    C --&gt; D[Isi username &amp; kata sandi, tekan Masuk]
+    D --&gt; E{Lebih dari 5 percobaan&lt;br/&gt;dalam 1 menit?}
+    E -- Ya --&gt; F[Tolak sementara:&lt;br/&gt;terlalu banyak percobaan] --&gt; C
+    E -- Tidak --&gt; G{Kolom terisi?}
+    G -- Tidak --&gt; H[Tampilkan pesan wajib diisi] --&gt; C
+    G -- Ya --&gt; I{Username &amp; sandi cocok?}
+    I -- Tidak --&gt; J[Tampilkan pesan salah,&lt;br/&gt;username tetap terisi] --&gt; C
+    I -- Ya --&gt; K[Buat sesi baru] --&gt; Z
+    Z --&gt; E2((◉))
+</pre></figure>
+<h3 id="72-terima-data-meter-uc-11">7.2 Terima data meter (UC-11)</h3>
+<figure class="dg"><pre class="mermaid">flowchart TD
+    S((●)) --&gt; A[R40A mengirim pesan MQTT]
+    A --&gt; B[Listener menerima pesan]
+    B --&gt; C{Simpan pesan mentah&lt;br/&gt;ke database berhasil?}
+    C -- Tidak --&gt; D[Tulis ke file cadangan] --&gt; D2[Coba ulang setiap 60 detik] --&gt; B
+    C -- Ya --&gt; E[Ambil meter aktif&lt;br/&gt;yang menerima topik ini]
+    E --&gt; F{Ada meter?}
+    F -- Tidak --&gt; X1[Status: diabaikan&lt;br/&gt;tidak ada meter aktif] --&gt; FIN((◉))
+    F -- Ya --&gt; G[/Untuk setiap meter/]
+    G --&gt; H[Urai pesan dengan mapping meter]
+    H --&gt; I{JSON valid?}
+    I -- Tidak --&gt; X2[Status: gagal + alasan] --&gt; FIN
+    I -- Ya --&gt; J{Ada nilai yang cocok?}
+    J -- Tidak --&gt; K[Catat alasan untuk meter ini]
+    J -- Ya --&gt; L{Pembacaan dengan waktu&lt;br/&gt;yang sama sudah ada?}
+    L -- Tidak --&gt; M[Simpan pembacaan baru]
+    L -- Ya --&gt; N[Lengkapi kolom yang masih kosong]
+    K --&gt; O{Masih ada meter lain?}
+    M --&gt; O
+    N --&gt; O
+    O -- Ya --&gt; G
+    O -- Tidak --&gt; P{Minimal satu meter tersimpan?}
+    P -- Ya --&gt; Q[Status: ok + catatan meter yang gagal]
+    P -- Tidak --&gt; R[Status: diabaikan + alasan]
+    Q --&gt; FIN
+    R --&gt; FIN
+</pre></figure>
+<h3 id="73-hitung-pemakaian-harian-uc-12">7.3 Hitung pemakaian harian (UC-12)</h3>
+<figure class="dg"><pre class="mermaid">flowchart TD
+    S((●)) --&gt; A[Penjadwal memicu flowmon:recalc&lt;br/&gt;setiap jam]
+    A --&gt; B[/Untuk setiap meter aktif/]
+    B --&gt; C{Meter pernah mengirim data?}
+    C -- Tidak --&gt; N{Meter lain?}
+    C -- Ya --&gt; D[Tentukan batas jendela&lt;br/&gt;jam mulai → jam mulai besok]
+    D --&gt; E{Jendela sudah selesai?}
+    E -- Belum --&gt; F[Lewati]
+    E -- Sudah --&gt; G[Ambil pembacaan di sekitar jendela]
+    G --&gt; H[Buang lonjakan tidak wajar,&lt;br/&gt;deteksi reset totalizer]
+    H --&gt; I[Volume = Δ maju − Δ balik]
+    I --&gt; J[Integrasikan laju aliran sebagai pembanding]
+    J --&gt; K{Tentukan kualitas}
+    K -- &quot;tidak ada pembacaan&quot; --&gt; K1[no_data]
+    K -- &quot;celah &gt; 5 menit&quot; --&gt; K2[gap]
+    K -- &quot;selisih totalizer vs laju&lt;br/&gt;terlalu besar&quot; --&gt; K3[mismatch]
+    K -- &quot;normal&quot; --&gt; K4[complete]
+    K1 --&gt; L{Jendela sudah punya hasil&lt;br/&gt;dan hasil baru no_data?}
+    K2 --&gt; M[Simpan / perbarui usage_windows]
+    K3 --&gt; M
+    K4 --&gt; M
+    L -- Ya --&gt; F
+    L -- Tidak --&gt; M
+    M --&gt; F2{3 jendela terakhir selesai?}
+    F --&gt; F2
+    F2 -- Belum --&gt; D
+    F2 -- Sudah --&gt; N
+    N -- Ya --&gt; B
+    N -- Tidak --&gt; FIN((◉))
+</pre></figure>
+<h3 id="74-periksa-alert-uc-13">7.4 Periksa alert (UC-13)</h3>
+<figure class="dg"><pre class="mermaid">flowchart TD
+    S((●)) --&gt; A[Penjadwal memicu flowmon:check-alerts&lt;br/&gt;setiap menit]
+    A --&gt; B[Tutup alert milik aturan&lt;br/&gt;atau meter yang dimatikan]
+    B --&gt; C[/Untuk setiap aturan aktif × meter aktif/]
+    C --&gt; D[Evaluasi kondisi pada data terbaru]
+    D --&gt; E{Kondisi terlanggar?&lt;br/&gt;berbasis pembacaan: N kali berturut-turut}
+    E -- Ya --&gt; F{Sudah ada alert terbuka&lt;br/&gt;untuk aturan + meter + jendela?}
+    F -- Tidak --&gt; G[Buka alert baru&lt;br/&gt;opened_at, detail]
+    F -- Ya --&gt; H[Biarkan tetap terbuka]
+    E -- Tidak --&gt; I{Ada alert terbuka?}
+    I -- Ya --&gt; J[Tutup alert&lt;br/&gt;closed_at = sekarang]
+    I -- Tidak --&gt; K[Tidak ada perubahan]
+    G --&gt; L{Pasangan lain?}
+    H --&gt; L
+    J --&gt; L
+    K --&gt; L
+    L -- Ya --&gt; C
+    L -- Tidak --&gt; FIN((◉))
+</pre></figure>
+<h3 id="75-lihat-pemakaian-dan-ekspor-csv-uc-04-uc-05-uc-06">7.5 Lihat pemakaian dan ekspor CSV (UC-04, UC-05, UC-06)</h3>
+<figure class="dg"><pre class="mermaid">flowchart TD
+    S((●)) --&gt; A[Buka Pemakaian Harian]
+    A --&gt; B[Sistem tampilkan grafik &amp; tabel per hari&lt;br/&gt;meter terpilih]
+    B --&gt; C{Apa yang dilakukan pengguna?}
+    C -- &quot;Klik hari / Per jam&quot; --&gt; D[Sistem hitung 24 volume per jam] --&gt; E[Tampilkan rincian per jam] --&gt; C
+    C -- &quot;Rentang bebas&quot; --&gt; F[Isi Dari &amp; Sampai, tekan Hitung]
+    F --&gt; G{Rentang valid&lt;br/&gt;dan ≤ 31 hari?}
+    G -- Tidak --&gt; H[Tampilkan pesan kesalahan] --&gt; F
+    G -- Ya --&gt; I[Tampilkan volume + status kualitas] --&gt; C
+    C -- &quot;Ekspor CSV&quot; --&gt; J[Pilih tanggal Dari &amp; Sampai, tekan Unduh]
+    J --&gt; K{Tanggal valid?}
+    K -- Tidak --&gt; L[Tampilkan pesan kesalahan] --&gt; J
+    K -- Ya --&gt; M[Sistem buat file CSV per hari] --&gt; N[Browser mengunduh file]
+    N --&gt; FIN((◉))
+    C -- &quot;Selesai&quot; --&gt; FIN
+</pre></figure>
+<h3 id="76-tindak-lanjut-alert-uc-09">7.6 Tindak lanjut alert (UC-09)</h3>
+<figure class="dg"><pre class="mermaid">flowchart TD
+    S((●)) --&gt; A[Lonceng menunjukkan angka merah]
+    A --&gt; B[Pengguna membuka Alert]
+    B --&gt; C[Baca jenis alert, meter, dan waktu]
+    C --&gt; D{Status alert?}
+    D -- Berlangsung --&gt; E[Periksa di lapangan:&lt;br/&gt;router, kabel, pompa, sensor]
+    E --&gt; F[Perbaiki penyebab]
+    F --&gt; G[Tunggu pemeriksaan berikutnya&lt;br/&gt;alert tertutup otomatis]
+    D -- Selesai --&gt; H[Catat bila perlu]
+    G --&gt; I[Tekan Tandai dilihat]
+    H --&gt; I
+    I --&gt; J[Sistem simpan waktu dilihat,&lt;br/&gt;angka lonceng berkurang]
+    J --&gt; FIN((◉))
+</pre></figure>
+<h3 id="77-kelola-meter-dan-mapping-uc-15">7.7 Kelola meter dan mapping (UC-15)</h3>
+<figure class="dg"><pre class="mermaid">flowchart TD
+    S((●)) --&gt; A[Buka Pengaturan → Meter]
+    A --&gt; B{Meter baru?}
+    B -- Ya --&gt; C[Buka Tambah meter]
+    B -- Tidak --&gt; D[Buka baris meter]
+    C --&gt; E[Isi kode, nama, topik, mapping JSON,&lt;br/&gt;urutan, status aktif]
+    D --&gt; E
+    E --&gt; F[Tekan Simpan]
+    F --&gt; G{Valid?&lt;br/&gt;kode unik, JSON benar,&lt;br/&gt;kolom mapping dikenal}
+    G -- Tidak --&gt; H[Tampilkan kesalahan di formulir] --&gt; E
+    G -- Ya --&gt; I[Simpan meter]
+    I --&gt; J{Perlu membaca ulang&lt;br/&gt;pesan lama?}
+    J -- Ya --&gt; K[Teknisi jalankan flowmon:reprocess&lt;br/&gt;lalu flowmon:recalc]
+    J -- Tidak --&gt; FIN((◉))
+    K --&gt; FIN
+</pre></figure>
+<h3 id="78-ganti-kata-sandi-uc-17">7.8 Ganti kata sandi (UC-17)</h3>
+<figure class="dg"><pre class="mermaid">flowchart TD
+    S((●)) --&gt; A[Buka Pengaturan → Akun]
+    A --&gt; B[Isi sandi saat ini, sandi baru, ulangi sandi baru]
+    B --&gt; C[Tekan Simpan]
+    C --&gt; D{Sandi saat ini benar?}
+    D -- Tidak --&gt; X[Tampilkan kesalahan] --&gt; B
+    D -- Ya --&gt; E{Sandi baru ≥ 10 karakter&lt;br/&gt;dan sama dengan ulangannya?}
+    E -- Tidak --&gt; X
+    E -- Ya --&gt; F[Simpan hash sandi baru]
+    F --&gt; G[Tampilkan pesan berhasil]
+    G --&gt; FIN((◉))
+</pre></figure>
+<hr />
+<h2 id="8-rancangan-database-erd">8. Rancangan database (ERD)</h2>
+<h3 id="81-diagram-relasi-entitas-data-inti">8.1 Diagram relasi entitas (data inti)</h3>
+<figure class="dg"><pre class="mermaid">erDiagram
+    meters ||--o{ readings : &quot;punya&quot;
+    meters ||--o{ usage_windows : &quot;punya&quot;
+    meters |o--o{ alerts : &quot;terkena&quot;
+    mqtt_messages |o--o{ readings : &quot;menghasilkan&quot;
+    alert_rules ||--o{ alerts : &quot;memicu&quot;
+    usage_windows |o--o{ alerts : &quot;terkait&quot;
+
+    meters {
+        bigint id PK
+        varchar code UK
+        varchar name
+        varchar topic
+        jsonb mapping
+        boolean enabled
+        smallint sort
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    mqtt_messages {
+        bigint id PK
+        timestamptz received_at
+        varchar topic
+        text payload
+        varchar status
+        text error
+        timestamptz processed_at
+    }
+    readings {
+        bigint id PK
+        bigint meter_id FK
+        bigint message_id FK
+        timestamptz measured_at
+        decimal flow_rate
+        decimal velocity
+        decimal sound_speed
+        bigint pos_int
+        decimal pos_frac
+        decimal pos_total
+        bigint neg_int
+        decimal neg_frac
+        decimal neg_total
+        smallint error_code
+        smallint working_step
+        smallint signal_quality
+        decimal signal_up
+        decimal signal_down
+        decimal time_ratio
+        decimal net_acc
+        decimal net_today
+    }
+    usage_windows {
+        bigint id PK
+        bigint meter_id FK
+        timestamptz window_start_at
+        timestamptz window_end_at
+        decimal volume_m3
+        decimal pos_delta_m3
+        decimal neg_delta_m3
+        decimal integrated_m3
+        varchar quality
+        jsonb flags
+        int reading_count
+        int max_gap_seconds
+        timestamptz max_gap_start_at
+        smallint calc_version
+        timestamptz calculated_at
+    }
+    alert_rules {
+        bigint id PK
+        varchar code UK
+        varchar name
+        boolean enabled
+        jsonb params
+        smallint consecutive_count
+    }
+    alerts {
+        bigint id PK
+        bigint rule_id FK
+        bigint meter_id FK
+        bigint window_id FK
+        timestamptz opened_at
+        timestamptz closed_at
+        timestamptz seen_at
+        jsonb detail
+    }
+</pre></figure>
+<h3 id="82-tabel-pendukung-akun-sesi-pengaturan">8.2 Tabel pendukung (akun, sesi, pengaturan)</h3>
+<figure class="dg"><pre class="mermaid">erDiagram
+    users |o--o{ sessions : &quot;memiliki&quot;
+    settings {
+        varchar key PK
+        jsonb value
+        timestamptz updated_at
+    }
+    users {
+        bigint id PK
+        varchar username UK
+        varchar password
+        varchar remember_token
+        timestamp created_at
+        timestamp updated_at
+    }
+    sessions {
+        varchar id PK
+        bigint user_id
+        varchar ip_address
+        text user_agent
+        text payload
+        int last_activity
+    }
+</pre></figure>
+<blockquote>
+<p><code>settings</code> berdiri sendiri (pasangan kunci–nilai) dan tidak berelasi dengan tabel lain.</p>
+</blockquote>
+<h3 id="83-penjelasan-relasi">8.3 Penjelasan relasi</h3>
+<table>
+<thead>
+<tr>
+<th>Relasi</th>
+<th>Kardinalitas</th>
+<th>Aturan hapus</th>
+<th>Keterangan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>meters → readings</td>
+<td>1 : N</td>
+<td><em>restrict</em></td>
+<td>Meter yang punya pembacaan tidak bisa dihapus; nonaktifkan saja.</td>
+</tr>
+<tr>
+<td>meters → usage_windows</td>
+<td>1 : N</td>
+<td><em>restrict</em></td>
+<td>Satu jendela per meter per hari (unik <code>meter_id + window_start_at</code>).</td>
+</tr>
+<tr>
+<td>meters → alerts</td>
+<td>0..1 : N</td>
+<td><em>cascade</em></td>
+<td>Alert ikut terhapus bila meter dihapus.</td>
+</tr>
+<tr>
+<td>mqtt_messages → readings</td>
+<td>0..1 : N</td>
+<td><em>set null</em></td>
+<td>Satu pesan bisa menghasilkan pembacaan untuk beberapa meter.</td>
+</tr>
+<tr>
+<td>alert_rules → alerts</td>
+<td>1 : N</td>
+<td><em>restrict</em></td>
+<td>Aturan yang pernah memicu alert tidak bisa dihapus.</td>
+</tr>
+<tr>
+<td>usage_windows → alerts</td>
+<td>0..1 : N</td>
+<td><em>set null</em></td>
+<td>Hanya untuk alert harian (aliran balik, data tidak lengkap).</td>
+</tr>
+<tr>
+<td>users → sessions</td>
+<td>0..1 : N</td>
+<td>–</td>
+<td>Sesi login per browser (tanpa <em>foreign key</em>).</td>
+</tr>
+</tbody>
+</table>
+<h3 id="84-indeks-dan-batasan-penting">8.4 Indeks dan batasan penting</h3>
+<table>
+<thead>
+<tr>
+<th>Tabel</th>
+<th>Indeks / batasan</th>
+<th>Tujuan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>readings</td>
+<td>UNIQUE (<code>meter_id</code>, <code>measured_at</code>)</td>
+<td>Mencegah pembacaan ganda; dasar penggabungan pesan terpecah.</td>
+</tr>
+<tr>
+<td>readings</td>
+<td><code>pos_total</code>, <code>neg_total</code> = <em>generated column</em></td>
+<td>Total selalu konsisten dengan bagian bulat + pecahan.</td>
+</tr>
+<tr>
+<td>usage_windows</td>
+<td>UNIQUE (<code>meter_id</code>, <code>window_start_at</code>), CHECK <code>window_end_at &gt; window_start_at</code>, CHECK <code>quality</code></td>
+<td>Satu hasil per hari, nilai kualitas terkendali.</td>
+</tr>
+<tr>
+<td>alerts</td>
+<td>UNIQUE parsial (<code>rule_id</code>, <code>meter_id</code>, <code>window_id</code>) WHERE <code>closed_at IS NULL</code></td>
+<td>Maksimal satu alert terbuka per kombinasi.</td>
+</tr>
+<tr>
+<td>alerts</td>
+<td>Indeks parsial <code>seen_at IS NULL</code></td>
+<td>Hitung cepat alert belum dilihat (angka lonceng).</td>
+</tr>
+<tr>
+<td>mqtt_messages</td>
+<td>CHECK <code>status</code>, indeks <code>received_at</code>, indeks parsial <code>status = 'baru'</code></td>
+<td>Filter log cepat; antrean pesan belum diproses.</td>
+</tr>
+<tr>
+<td>alert_rules</td>
+<td>UNIQUE <code>code</code>, CHECK <code>consecutive_count &gt;= 1</code></td>
+<td>Kode aturan tetap; minimal 1 pembacaan.</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>Tabel bawaan Laravel lain (<code>cache</code>, <code>cache_locks</code>, <code>jobs</code>, <code>job_batches</code>, <code>failed_jobs</code>, <code>migrations</code>) dipakai kerangka kerja dan tidak digambar.</p>
+</blockquote>
+<hr />
+<h2 id="9-kamus-data">9. Kamus data</h2>
+<h3 id="91-meters-daftar-flow-meter">9.1 <code>meters</code>: daftar flow meter</h3>
+<table>
+<thead>
+<tr>
+<th>Kolom</th>
+<th>Tipe</th>
+<th>Null</th>
+<th>Keterangan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>bigint</td>
+<td>–</td>
+<td>Kunci utama</td>
+</tr>
+<tr>
+<td>code</td>
+<td>varchar(16)</td>
+<td>–</td>
+<td>Kode unik, misalnya <code>M1</code></td>
+</tr>
+<tr>
+<td>name</td>
+<td>varchar(100)</td>
+<td>–</td>
+<td>Nama tampilan</td>
+</tr>
+<tr>
+<td>topic</td>
+<td>varchar(255)</td>
+<td>ya</td>
+<td>Topik MQTT khusus; kosong = menerima semua topik</td>
+</tr>
+<tr>
+<td>mapping</td>
+<td>jsonb</td>
+<td>–</td>
+<td>Pasangan kolom ↔ titik R40A, misalnya <code>{&quot;flow_rate&quot;:&quot;REG21014&quot;}</code></td>
+</tr>
+<tr>
+<td>enabled</td>
+<td>boolean</td>
+<td>–</td>
+<td>Aktif dibaca atau tidak</td>
+</tr>
+<tr>
+<td>sort</td>
+<td>smallint</td>
+<td>–</td>
+<td>Urutan tampil</td>
+</tr>
+<tr>
+<td>created_at, updated_at</td>
+<td>timestamptz</td>
+<td>ya</td>
+<td>Waktu dibuat/diubah</td>
+</tr>
+</tbody>
+</table>
+<h3 id="92-mqttmessages-pesan-mentah">9.2 <code>mqtt_messages</code>: pesan mentah</h3>
+<table>
+<thead>
+<tr>
+<th>Kolom</th>
+<th>Tipe</th>
+<th>Null</th>
+<th>Keterangan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>bigint</td>
+<td>–</td>
+<td>Kunci utama</td>
+</tr>
+<tr>
+<td>received_at</td>
+<td>timestamptz</td>
+<td>–</td>
+<td>Waktu diterima server</td>
+</tr>
+<tr>
+<td>topic</td>
+<td>varchar(255)</td>
+<td>–</td>
+<td>Topik MQTT</td>
+</tr>
+<tr>
+<td>payload</td>
+<td>text</td>
+<td>–</td>
+<td>Isi pesan asli</td>
+</tr>
+<tr>
+<td>status</td>
+<td>varchar(16)</td>
+<td>–</td>
+<td><code>baru</code>, <code>ok</code>, <code>diabaikan</code>, <code>gagal</code></td>
+</tr>
+<tr>
+<td>error</td>
+<td>text</td>
+<td>ya</td>
+<td>Alasan/catatan (maks. 500 karakter)</td>
+</tr>
+<tr>
+<td>processed_at</td>
+<td>timestamptz</td>
+<td>ya</td>
+<td>Waktu selesai diolah</td>
+</tr>
+</tbody>
+</table>
+<h3 id="93-readings-pembacaan-meter">9.3 <code>readings</code>: pembacaan meter</h3>
+<table>
+<thead>
+<tr>
+<th>Kolom</th>
+<th>Tipe</th>
+<th>Null</th>
+<th>Keterangan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>bigint</td>
+<td>–</td>
+<td>Kunci utama</td>
+</tr>
+<tr>
+<td>meter_id</td>
+<td>bigint</td>
+<td>–</td>
+<td>FK → meters</td>
+</tr>
+<tr>
+<td>message_id</td>
+<td>bigint</td>
+<td>ya</td>
+<td>FK → mqtt_messages (pesan asal)</td>
+</tr>
+<tr>
+<td>measured_at</td>
+<td>timestamptz</td>
+<td>–</td>
+<td>Waktu ukur (UTC)</td>
+</tr>
+<tr>
+<td>flow_rate</td>
+<td>decimal(10,3)</td>
+<td>ya</td>
+<td>Laju aliran (m³/jam)</td>
+</tr>
+<tr>
+<td>velocity</td>
+<td>decimal(8,3)</td>
+<td>ya</td>
+<td>Kecepatan aliran (m/detik)</td>
+</tr>
+<tr>
+<td>sound_speed</td>
+<td>decimal(8,2)</td>
+<td>ya</td>
+<td>Kecepatan suara (m/detik)</td>
+</tr>
+<tr>
+<td>pos_int, pos_frac</td>
+<td>bigint, decimal(9,6)</td>
+<td>ya</td>
+<td>Totalizer maju: bagian bulat dan pecahan</td>
+</tr>
+<tr>
+<td>pos_total</td>
+<td>decimal(15,6)</td>
+<td>ya</td>
+<td><code>pos_int + pos_frac</code> (otomatis)</td>
+</tr>
+<tr>
+<td>neg_int, neg_frac</td>
+<td>bigint, decimal(9,6)</td>
+<td>ya</td>
+<td>Totalizer balik: bagian bulat dan pecahan</td>
+</tr>
+<tr>
+<td>neg_total</td>
+<td>decimal(15,6)</td>
+<td>ya</td>
+<td><code>neg_int + neg_frac</code> (otomatis)</td>
+</tr>
+<tr>
+<td>error_code</td>
+<td>smallint</td>
+<td>ya</td>
+<td>Kode error converter (0 = normal)</td>
+</tr>
+<tr>
+<td>working_step</td>
+<td>smallint</td>
+<td>ya</td>
+<td>Langkah kerja / status converter</td>
+</tr>
+<tr>
+<td>signal_quality</td>
+<td>smallint</td>
+<td>ya</td>
+<td>Kualitas sinyal 0–99</td>
+</tr>
+<tr>
+<td>signal_up, signal_down</td>
+<td>decimal(8,2)</td>
+<td>ya</td>
+<td>Kekuatan sinyal upstream/downstream (0–99,9 setelah diskalakan)</td>
+</tr>
+<tr>
+<td>time_ratio</td>
+<td>decimal(6,2)</td>
+<td>ya</td>
+<td>Time ratio (%)</td>
+</tr>
+<tr>
+<td>net_acc</td>
+<td>decimal(15,3)</td>
+<td>ya</td>
+<td>Total bersih versi meter (opsional)</td>
+</tr>
+<tr>
+<td>net_today</td>
+<td>decimal(12,3)</td>
+<td>ya</td>
+<td>Total bersih hari ini versi meter (opsional)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="94-usagewindows-hasil-pemakaian-harian">9.4 <code>usage_windows</code>: hasil pemakaian harian</h3>
+<table>
+<thead>
+<tr>
+<th>Kolom</th>
+<th>Tipe</th>
+<th>Null</th>
+<th>Keterangan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>bigint</td>
+<td>–</td>
+<td>Kunci utama</td>
+</tr>
+<tr>
+<td>meter_id</td>
+<td>bigint</td>
+<td>–</td>
+<td>FK → meters</td>
+</tr>
+<tr>
+<td>window_start_at, window_end_at</td>
+<td>timestamptz</td>
+<td>–</td>
+<td>Batas jendela (UTC)</td>
+</tr>
+<tr>
+<td>volume_m3</td>
+<td>decimal(12,3)</td>
+<td>ya</td>
+<td>Volume bersih (maju − balik)</td>
+</tr>
+<tr>
+<td>pos_delta_m3, neg_delta_m3</td>
+<td>decimal(12,3)</td>
+<td>ya</td>
+<td>Selisih totalizer maju dan balik</td>
+</tr>
+<tr>
+<td>integrated_m3</td>
+<td>decimal(12,3)</td>
+<td>ya</td>
+<td>Volume dari integrasi laju aliran (pembanding)</td>
+</tr>
+<tr>
+<td>quality</td>
+<td>varchar(16)</td>
+<td>–</td>
+<td><code>complete</code>, <code>gap</code>, <code>mismatch</code>, <code>no_data</code></td>
+</tr>
+<tr>
+<td>flags</td>
+<td>jsonb</td>
+<td>–</td>
+<td>Catatan perhitungan (reset, lonjakan dibuang, dll.)</td>
+</tr>
+<tr>
+<td>reading_count</td>
+<td>int</td>
+<td>–</td>
+<td>Jumlah pembacaan dalam jendela</td>
+</tr>
+<tr>
+<td>max_gap_seconds</td>
+<td>int</td>
+<td>ya</td>
+<td>Celah data terpanjang (detik)</td>
+</tr>
+<tr>
+<td>max_gap_start_at</td>
+<td>timestamptz</td>
+<td>ya</td>
+<td>Awal celah terpanjang</td>
+</tr>
+<tr>
+<td>calc_version</td>
+<td>smallint</td>
+<td>–</td>
+<td>Versi rumus perhitungan</td>
+</tr>
+<tr>
+<td>calculated_at</td>
+<td>timestamptz</td>
+<td>–</td>
+<td>Waktu dihitung</td>
+</tr>
+</tbody>
+</table>
+<h3 id="95-alertrules-aturan-alert">9.5 <code>alert_rules</code>: aturan alert</h3>
+<table>
+<thead>
+<tr>
+<th>Kolom</th>
+<th>Tipe</th>
+<th>Null</th>
+<th>Keterangan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>bigint</td>
+<td>–</td>
+<td>Kunci utama</td>
+</tr>
+<tr>
+<td>code</td>
+<td>varchar(32)</td>
+<td>–</td>
+<td><code>offline</code>, <code>error_code</code>, <code>signal_q</code>, <code>weak_signal</code>, <code>time_ratio</code>, <code>backflow</code>, <code>zero_flow</code>, <code>incomplete_window</code>, <code>clock_drift</code></td>
+</tr>
+<tr>
+<td>name</td>
+<td>varchar(100)</td>
+<td>–</td>
+<td>Nama aturan</td>
+</tr>
+<tr>
+<td>enabled</td>
+<td>boolean</td>
+<td>–</td>
+<td>Aktif/nonaktif</td>
+</tr>
+<tr>
+<td>params</td>
+<td>jsonb</td>
+<td>–</td>
+<td>Parameter, misalnya <code>{&quot;menit&quot;:5}</code>, <code>{&quot;min&quot;:95,&quot;max&quot;:105}</code></td>
+</tr>
+<tr>
+<td>consecutive_count</td>
+<td>smallint</td>
+<td>–</td>
+<td>Jumlah pembacaan berturut-turut sebelum alert dibuka</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Aturan default</strong> (dibuat <code>flowmon:init</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Kode</th>
+<th>Nama</th>
+<th>Parameter</th>
+<th>Berbasis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>offline</td>
+<td>Meter offline</td>
+<td><code>menit</code> (default 5)</td>
+<td>Umur data terakhir</td>
+</tr>
+<tr>
+<td>error_code</td>
+<td>Kode error meter</td>
+<td>–</td>
+<td>N pembacaan berturut-turut</td>
+</tr>
+<tr>
+<td>signal_q</td>
+<td>Kualitas sinyal rendah</td>
+<td><code>batas</code> (default 50)</td>
+<td>N pembacaan berturut-turut</td>
+</tr>
+<tr>
+<td>weak_signal</td>
+<td>Sinyal upstream / downstream lemah</td>
+<td><code>batas</code> (kosong = mati)</td>
+<td>N pembacaan berturut-turut</td>
+</tr>
+<tr>
+<td>time_ratio</td>
+<td>Time ratio di luar rentang</td>
+<td><code>min</code> 95, <code>max</code> 105</td>
+<td>N pembacaan berturut-turut</td>
+</tr>
+<tr>
+<td>backflow</td>
+<td>Aliran balik</td>
+<td><code>neg_naik_m3</code> (default 0,1 m³)</td>
+<td>Jendela harian</td>
+</tr>
+<tr>
+<td>zero_flow</td>
+<td>Tidak ada aliran terlalu lama</td>
+<td><code>menit</code> (default 30)</td>
+<td>Durasi aliran nol</td>
+</tr>
+<tr>
+<td>incomplete_window</td>
+<td>Data harian tidak lengkap</td>
+<td>–</td>
+<td>Kualitas jendela harian</td>
+</tr>
+<tr>
+<td>clock_drift</td>
+<td>Jam meter tidak tepat</td>
+<td><code>detik</code> (default 60)</td>
+<td>Belum ada pemeriksaan (cadangan)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="96-alerts-kejadian-alert">9.6 <code>alerts</code>: kejadian alert</h3>
+<table>
+<thead>
+<tr>
+<th>Kolom</th>
+<th>Tipe</th>
+<th>Null</th>
+<th>Keterangan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>bigint</td>
+<td>–</td>
+<td>Kunci utama</td>
+</tr>
+<tr>
+<td>rule_id</td>
+<td>bigint</td>
+<td>–</td>
+<td>FK → alert_rules</td>
+</tr>
+<tr>
+<td>meter_id</td>
+<td>bigint</td>
+<td>ya</td>
+<td>FK → meters</td>
+</tr>
+<tr>
+<td>window_id</td>
+<td>bigint</td>
+<td>ya</td>
+<td>FK → usage_windows (alert harian)</td>
+</tr>
+<tr>
+<td>opened_at</td>
+<td>timestamptz</td>
+<td>–</td>
+<td>Waktu alert dibuka</td>
+</tr>
+<tr>
+<td>closed_at</td>
+<td>timestamptz</td>
+<td>ya</td>
+<td>Waktu alert tertutup; kosong = masih berlangsung</td>
+</tr>
+<tr>
+<td>seen_at</td>
+<td>timestamptz</td>
+<td>ya</td>
+<td>Waktu ditandai dilihat; kosong = belum dilihat</td>
+</tr>
+<tr>
+<td>detail</td>
+<td>jsonb</td>
+<td>–</td>
+<td>Nilai pemicu, misalnya <code>{&quot;signal_quality&quot;:41}</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="97-settings-pengaturan-aplikasi">9.7 <code>settings</code>: pengaturan aplikasi</h3>
+<table>
+<thead>
+<tr>
+<th>Kunci</th>
+<th>Contoh nilai</th>
+<th>Keterangan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>window_start</td>
+<td><code>&quot;09:00&quot;</code></td>
+<td>Jam mulai hari pemakaian</td>
+</tr>
+<tr>
+<td>net_acc_check_enabled</td>
+<td><code>false</code></td>
+<td>Pemeriksaan kecocokan dengan Net Acc meter</td>
+</tr>
+</tbody>
+</table>
+<h3 id="98-users-dan-sessions">9.8 <code>users</code> dan <code>sessions</code></h3>
+<table>
+<thead>
+<tr>
+<th>Tabel</th>
+<th>Kolom penting</th>
+<th>Keterangan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>users</td>
+<td><code>username</code> (unik), <code>password</code> (hash bcrypt), <code>remember_token</code></td>
+<td>Akun masuk; satu peran</td>
+</tr>
+<tr>
+<td>sessions</td>
+<td><code>id</code>, <code>user_id</code>, <code>ip_address</code>, <code>user_agent</code>, <code>last_activity</code></td>
+<td>Sesi login per browser (driver database, umur 120 menit tanpa aktivitas)</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="10-matriks-keterlacakan">10. Matriks keterlacakan</h2>
+<table>
+<thead>
+<tr>
+<th>Use case</th>
+<th>Kebutuhan fungsional</th>
+<th>Tabel yang dipakai</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>UC-01 Masuk</td>
+<td>FR-01, FR-02, FR-05</td>
+<td>users, sessions</td>
+</tr>
+<tr>
+<td>UC-02 Keluar</td>
+<td>FR-03</td>
+<td>sessions</td>
+</tr>
+<tr>
+<td>UC-03 Lihat ringkasan</td>
+<td>FR-19, FR-20, FR-22, FR-23, FR-29</td>
+<td>meters, readings, usage_windows, alerts</td>
+</tr>
+<tr>
+<td>UC-04 Lihat pemakaian</td>
+<td>FR-15, FR-16, FR-20, FR-24</td>
+<td>usage_windows, readings</td>
+</tr>
+<tr>
+<td>UC-05 Rentang bebas</td>
+<td>FR-21</td>
+<td>readings</td>
+</tr>
+<tr>
+<td>UC-06 Ekspor CSV</td>
+<td>FR-25</td>
+<td>usage_windows</td>
+</tr>
+<tr>
+<td>UC-07 Grafik aliran</td>
+<td>FR-26, FR-29</td>
+<td>readings, alert_rules</td>
+</tr>
+<tr>
+<td>UC-08 Kesehatan meter</td>
+<td>FR-27, FR-29</td>
+<td>readings, alert_rules, alerts</td>
+</tr>
+<tr>
+<td>UC-09 Kelola alert</td>
+<td>FR-35</td>
+<td>alerts</td>
+</tr>
+<tr>
+<td>UC-10 Log data</td>
+<td>FR-28</td>
+<td>readings, mqtt_messages</td>
+</tr>
+<tr>
+<td>UC-11 Terima data meter</td>
+<td>FR-07 – FR-12, FR-14</td>
+<td>mqtt_messages, readings, meters</td>
+</tr>
+<tr>
+<td>UC-12 Hitung pemakaian</td>
+<td>FR-15 – FR-18</td>
+<td>readings, usage_windows, settings</td>
+</tr>
+<tr>
+<td>UC-13 Periksa alert</td>
+<td>FR-30 – FR-34</td>
+<td>alert_rules, alerts, readings, usage_windows</td>
+</tr>
+<tr>
+<td>UC-14 Jam mulai hari</td>
+<td>FR-36</td>
+<td>settings</td>
+</tr>
+<tr>
+<td>UC-15 Kelola meter</td>
+<td>FR-37</td>
+<td>meters</td>
+</tr>
+<tr>
+<td>UC-16 Aturan alert</td>
+<td>FR-38</td>
+<td>alert_rules</td>
+</tr>
+<tr>
+<td>UC-17 Ganti kata sandi</td>
+<td>FR-04</td>
+<td>users</td>
+</tr>
+<tr>
+<td>UC-18 Bahasa &amp; tema</td>
+<td>FR-40 – FR-43</td>
+<td>– (cookie &amp; penyimpanan browser)</td>
+</tr>
+<tr>
+<td>UC-19 Inisialisasi</td>
+<td>FR-06</td>
+<td>users, alert_rules, settings</td>
+</tr>
+<tr>
+<td>UC-20 Proses ulang pesan</td>
+<td>FR-13</td>
+<td>mqtt_messages, readings</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<p><em>Flowmon · Tunas Industrial</em></p>
+<script type="module">
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+mermaid.initialize({ startOnLoad: false, theme: 'base', securityLevel: 'loose',
+  flowchart: { htmlLabels: true, curve: 'basis', useMaxWidth: true },
+  er: { useMaxWidth: true },
+  themeVariables: { fontFamily: 'Plus Jakarta Sans, Segoe UI, Arial', fontSize: '15px',
+    primaryColor: '#e8eef8', primaryBorderColor: '#1b427f', primaryTextColor: '#0f172a',
+    secondaryColor: '#fff3d6', tertiaryColor: '#f8fafc', lineColor: '#475569',
+    clusterBkg: '#f8fafc', clusterBorder: '#94a3b8', edgeLabelBackground: '#ffffff' } });
+const els = [...document.querySelectorAll('pre.mermaid')];
+for (let i = 0; i < els.length; i++) { const { svg } = await mermaid.render('dg' + i, els[i].textContent); els[i].innerHTML = svg; }
+document.body.setAttribute('data-ready', '1');
+const only = new URLSearchParams(location.search).get('only'); if (only !== null) { const f = document.querySelectorAll('figure.dg')[+only]; document.body.replaceChildren(f); }
+</script></body></html>
