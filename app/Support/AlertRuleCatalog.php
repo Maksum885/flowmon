@@ -68,12 +68,12 @@ class AlertRuleCatalog
 
     public static function name(string $code, ?string $fallback = null): string
     {
-        return self::RULES[$code][0] ?? $fallback ?? ucfirst(str_replace('_', ' ', $code));
+        return __(self::RULES[$code][0] ?? $fallback ?? ucfirst(str_replace('_', ' ', $code)));
     }
 
     public static function description(string $code): ?string
     {
-        return self::RULES[$code][1] ?? null;
+        return isset(self::RULES[$code][1]) ? __(self::RULES[$code][1]) : null;
     }
 
     public static function usesCount(string $code): bool
@@ -84,6 +84,6 @@ class AlertRuleCatalog
     /** @return array<int, array{0: string, 1: string, 2: string}> */
     public static function fields(string $code): array
     {
-        return self::RULES[$code][3] ?? [];
+        return array_map(fn ($f) => [$f[0], __($f[1]), $f[2] === '' ? '' : __($f[2])], self::RULES[$code][3] ?? []);
     }
 }

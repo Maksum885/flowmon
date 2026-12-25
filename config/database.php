@@ -97,6 +97,9 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // Aplikasi menyimpan waktu dalam UTC; tanpa ini PostgreSQL yang zona waktunya
+            // bukan UTC (mis. instalasi Windows = Asia/Bangkok) mencatat waktu bergeser jam.
+            'timezone' => 'UTC',
         ],
 
         'sqlsrv' => [

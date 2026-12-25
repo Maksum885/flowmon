@@ -1,0 +1,1801 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><title>Panduan Kode Flowmon</title><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=JetBrains+Mono&display=swap" rel="stylesheet"><style>@page { size: A4; margin: 15mm 13mm; }
+* { box-sizing: border-box; }
+body { font-family: 'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif; color: #1e293b; font-size: 10pt; line-height: 1.5; max-width: 980px; margin: 0 auto; padding: 24px; }
+h2 { color: #fff; background: #1b427f; padding: 8px 14px; border-radius: 8px; font-size: 15pt; margin: 26px 0 12px; border-left: 6px solid #fea30b; break-after: avoid; }
+h2#daftar-isi { background: none; color: #1b427f; border: 0; padding: 0; }
+h3 { color: #1b427f; font-size: 12.5pt; margin: 20px 0 8px; border-bottom: 2px solid #fea30b; padding-bottom: 3px; break-after: avoid; }
+h4 { color: #1b427f; font-size: 11pt; margin: 16px 0 6px; break-after: avoid; }
+hr { border: 0; margin: 0; }
+table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 9pt; }
+tr { break-inside: avoid; }
+th { background: #e8eef8; color: #1b427f; text-align: left; padding: 5px 8px; border: 1px solid #cbd5e1; }
+td { padding: 5px 8px; border: 1px solid #e2e8f0; vertical-align: top; }
+tbody tr:nth-child(even) td { background: #f8fafc; }
+code { background: #f1f5f9; padding: 1px 4px; border-radius: 4px; font-family: 'JetBrains Mono', Consolas, monospace; font-size: 8.8pt; }
+pre:not(.mermaid) { background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 8px; font-size: 8.8pt; overflow: auto; break-inside: avoid; }
+pre:not(.mermaid) code { background: none; color: inherit; }
+blockquote { margin: 10px 0; padding: 8px 14px; background: #fff7e6; border-left: 4px solid #fea30b; border-radius: 6px; color: #713f12; break-inside: avoid; }
+blockquote p { margin: 3px 0; }
+a { color: #1b427f; }
+figure.dg { margin: 10px 0 16px; padding: 12px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; text-align: center; break-inside: avoid; }
+pre.mermaid { margin: 0; background: none; }
+pre.mermaid svg { max-width: 100% !important; height: auto; max-height: 235mm; }
+.cover { text-align: center; padding: 110px 0 60px; break-after: page; }
+.cover img { width: 250px; margin: 0 auto 46px; display: block; }
+.cover h1 { color: #1b427f; font-size: 30pt; margin: 0 0 8px; }
+.cover p { font-size: 13pt; color: #475569; margin: 4px 0; }
+.cover .note { font-size: 10pt; margin-top: 70px; }
+@media print { body { padding: 0; max-width: none; } h2 { break-before: page; } h2#daftar-isi { break-before: auto; } }</style></head><body><section class="cover"><img src="../manual/img/tunas-logo.png" alt="Tunas Industrial"><h1>Panduan Kode Flowmon</h1><p>Susunan file, alur kode setiap fitur</p><p>dan panduan mencari masalah</p><p class="note">Versi 1.0 · Desember 2026</p></section>
+<p>Panduan ini menjelaskan <strong>di file mana</strong> setiap bagian Flowmon berada, <strong>bagaimana file-file itu saling memanggil</strong>, dan <strong>ke mana harus melihat</strong> saat ada masalah. Nomor baris (<code>file.php:12</code>) mengacu pada kode saat dokumen ini dibuat. Bila kode berubah, nomor bisa bergeser sedikit, tetapi nama fungsinya tetap.</p>
+<hr />
+<h2 id="daftar-isi">Daftar isi</h2>
+<ol>
+<li><a href="#1-konsep-dasar-cara-laravel-bekerja">Konsep dasar: cara Laravel bekerja</a></li>
+<li><a href="#2-peta-folder">Peta folder</a></li>
+<li><a href="#3-alur-satu-permintaan-halaman">Alur satu permintaan halaman</a></li>
+<li><a href="#4-fitur-per-fitur">Fitur per fitur</a></li>
+<li><a href="#5-proses-latar-belakang-data-meter">Proses latar belakang (data meter)</a></li>
+<li><a href="#6-model-dan-tabel">Model dan tabel</a></li>
+<li><a href="#7-lapisan-pendukung">Lapisan pendukung</a></li>
+<li><a href="#8-tampilan-layout-partial-css-js">Tampilan: layout, partial, CSS, JS</a></li>
+<li><a href="#9-database-migrasi">Database: migrasi</a></li>
+<li><a href="#10-konfigurasi-dan-deploy">Konfigurasi dan deploy</a></li>
+<li><a href="#11-pengujian-otomatis">Pengujian otomatis</a></li>
+<li><a href="#12-panduan-mencari-masalah">Panduan mencari masalah</a></li>
+<li><a href="#13-resep-perubahan-yang-sering-dilakukan">Resep perubahan yang sering dilakukan</a></li>
+<li><a href="#14-file-yang-tidak-dipakai">File yang tidak dipakai</a></li>
+</ol>
+<hr />
+<h2 id="1-konsep-dasar-cara-laravel-bekerja">1. Konsep dasar: cara Laravel bekerja</h2>
+<p>Flowmon dibangun dengan <strong>Laravel</strong> memakai pola <strong>MVC</strong> ditambah <strong>Service</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Lapisan</th>
+<th>Folder</th>
+<th>Tugas</th>
+<th>Analogi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Route</strong></td>
+<td><code>routes/</code></td>
+<td>Menentukan alamat URL mana memanggil fungsi mana</td>
+<td>Resepsionis</td>
+</tr>
+<tr>
+<td><strong>Middleware</strong></td>
+<td><code>app/Http/Middleware/</code> + bawaan Laravel</td>
+<td>Pemeriksaan sebelum masuk: sudah login? bahasa apa?</td>
+<td>Satpam</td>
+</tr>
+<tr>
+<td><strong>Controller</strong></td>
+<td><code>app/Http/Controllers/</code></td>
+<td>Menerima permintaan, mengambil data, memilih tampilan</td>
+<td>Pelayan</td>
+</tr>
+<tr>
+<td><strong>Model</strong></td>
+<td><code>app/Models/</code></td>
+<td>Mewakili satu tabel database</td>
+<td>Lemari arsip</td>
+</tr>
+<tr>
+<td><strong>Service</strong></td>
+<td><code>app/Services/</code></td>
+<td>Logika bisnis yang rumit (urai pesan, hitung volume, cek alert)</td>
+<td>Dapur</td>
+</tr>
+<tr>
+<td><strong>View</strong></td>
+<td><code>resources/views/</code></td>
+<td>Template HTML (Blade) yang dilihat pengguna</td>
+<td>Piring saji</td>
+</tr>
+<tr>
+<td><strong>Command</strong></td>
+<td><code>app/Console/Commands/</code></td>
+<td>Perintah konsol / proses latar belakang</td>
+<td>Petugas malam</td>
+</tr>
+</tbody>
+</table>
+<p>Aturan praktis:</p>
+<ul>
+<li><strong>Ada yang salah di tampilan?</strong> Lihat <strong>view</strong> (<code>resources/views/…</code>) dan <strong>CSS/JS</strong> (<code>public/…</code>).</li>
+<li><strong>Angka yang tampil salah?</strong> Lihat <strong>controller</strong> halaman itu, lalu <strong>service</strong> yang dipanggilnya.</li>
+<li><strong>Data tidak masuk?</strong> Lihat <strong>proses latar belakang</strong> (bagian 5).</li>
+</ul>
+<hr />
+<h2 id="2-peta-folder">2. Peta folder</h2>
+<pre><code>flowmon/
+├── app/
+│   ├── Console/Commands/      ← perintah php artisan flowmon:*
+│   │   ├── ListenMqtt.php         penerima MQTT (selalu berjalan)
+│   │   ├── RecalcWindows.php      hitung ulang pemakaian harian
+│   │   ├── CheckAlerts.php        jalankan pemeriksaan alert
+│   │   ├── ReprocessMessages.php  proses ulang pesan diabaikan/gagal
+│   │   ├── InitApp.php            buat akun admin + data awal
+│   │   └── PublishTest.php        kirim pesan contoh (uji lokal)
+│   ├── Http/
+│   │   ├── Controllers/       ← satu controller per menu
+│   │   │   ├── AuthController.php        masuk / keluar
+│   │   │   ├── DashboardController.php   Ringkasan
+│   │   │   ├── PemakaianController.php   Pemakaian Harian + ekspor CSV
+│   │   │   ├── GrafikController.php      Grafik Aliran
+│   │   │   ├── KesehatanController.php   Kesehatan Meter
+│   │   │   ├── AlertController.php       Alert
+│   │   │   ├── LogController.php         Log Data
+│   │   │   └── PengaturanController.php  Pengaturan (5 tab)
+│   │   └── Middleware/
+│   │       └── SetLocale.php      pilih bahasa dari cookie
+│   ├── Models/                ← satu model per tabel
+│   ├── Services/              ← logika inti
+│   │   ├── MessageReceiver.php    simpan &amp; olah pesan MQTT
+│   │   ├── MessageParser.php      urai isi pesan → nilai meter
+│   │   ├── WindowService.php      ambil data &amp; simpan volume harian
+│   │   ├── WindowCalculator.php   rumus volume (murni, tanpa database)
+│   │   └── AlertChecker.php       aturan alert
+│   ├── Support/
+│   │   ├── Display.php            format angka, tanggal, status untuk tampilan
+│   │   └── AlertRuleCatalog.php   daftar aturan alert (nama, parameter)
+│   └── Providers/AppServiceProvider.php   (kosong)
+├── bootstrap/app.php          ← daftar route, middleware, penanganan error
+├── config/
+│   ├── flowmon.php            ← pengaturan MQTT
+│   ├── app.php                ← nama aplikasi, zona waktu tampilan
+│   ├── database.php, session.php, auth.php …  (bawaan Laravel)
+├── database/migrations/       ← struktur tabel
+├── lang/id.json               ← terjemahan Bahasa Indonesia
+├── public/
+│   ├── css/flowmon.css        ← SEMUA gaya tampilan
+│   ├── js/flowmon.js          ← SEMUA interaksi (menu, tema, live, grafik)
+│   └── images/                ← logo
+├── resources/views/           ← template halaman (Blade)
+│   ├── layouts/app.blade.php      kerangka: menu samping + bar atas
+│   ├── partials/                  potongan yang dipakai ulang
+│   └── *.blade.php                satu file per halaman
+├── routes/
+│   ├── web.php                ← semua alamat halaman
+│   └── console.php            ← jadwal tugas otomatis
+├── tests/                     ← uji otomatis (PHPUnit)
+├── docker/, Dockerfile, compose*.yaml, fm.sh   ← deploy produksi
+└── docs/                      ← dokumentasi (manual, dokumen sistem, panduan ini)
+</code></pre>
+<hr />
+<h2 id="3-alur-satu-permintaan-halaman">3. Alur satu permintaan halaman</h2>
+<p>Contoh: pengguna membuka <strong>Ringkasan</strong> (<code>/</code>).</p>
+<figure class="dg"><pre class="mermaid">flowchart LR
+    A[&quot;Browser&lt;br/&gt;GET /&quot;] --&gt; B[&quot;routes/web.php&lt;br/&gt;Route::get('/')&quot;]
+    B --&gt; C{&quot;Middleware&lt;br/&gt;auth + SetLocale&quot;}
+    C -- &quot;belum login&quot; --&gt; L[&quot;redirect /login&quot;]
+    C -- &quot;sudah login&quot; --&gt; D[&quot;DashboardController&lt;br/&gt;__invoke()&quot;]
+    D --&gt; E[&quot;Model: Meter, Reading,&lt;br/&gt;UsageWindow, Alert&quot;]
+    D --&gt; F[&quot;Service: WindowService&lt;br/&gt;running(), buckets()&quot;]
+    E --&gt; DB[(&quot;PostgreSQL&quot;)]
+    F --&gt; DB
+    D --&gt; G[&quot;view('ringkasan', data)&quot;]
+    G --&gt; H[&quot;layouts/app.blade.php&lt;br/&gt;+ partials&quot;]
+    H --&gt; I[&quot;HTML + flowmon.css&lt;br/&gt;+ flowmon.js&quot;]
+    I --&gt; A
+</pre></figure>
+<p>Langkah demi langkah:</p>
+<ol>
+<li><strong>Route</strong>: <a href="../../routes/web.php">routes/web.php</a> mencocokkan <code>/</code> dengan <code>DashboardController</code>.</li>
+<li><strong>Middleware</strong>:
+<ul>
+<li><code>auth</code> (bawaan Laravel) mengalihkan ke <code>/login</code> bila belum masuk;</li>
+<li><code>SetLocale</code> (<a href="../../app/Http/Middleware/SetLocale.php">app/Http/Middleware/SetLocale.php</a>) membaca cookie <code>lang</code> lalu mengatur bahasa. Didaftarkan di <a href="../../bootstrap/app.php">bootstrap/app.php</a>.</li>
+</ul>
+</li>
+<li><strong>Controller</strong>: <a href="../../app/Http/Controllers/DashboardController.php#L19">DashboardController.php:19</a> <code>__invoke()</code> mengumpulkan data.</li>
+<li><strong>Model/Service</strong>: mengambil data dari database.</li>
+<li><strong>View</strong>: <a href="../../resources/views/ringkasan.blade.php">resources/views/ringkasan.blade.php</a> mewarisi <code>layouts/app.blade.php</code> (<code>@extends</code>) dan memakai partial (<code>@include</code>).</li>
+<li><strong>Browser</strong>: menerima HTML, memuat <code>public/css/flowmon.css</code> dan <code>public/js/flowmon.js</code>.</li>
+</ol>
+<p><strong>Cara Blade menyusun halaman:</strong></p>
+<pre><code>layouts/app.blade.php            ← kerangka (sidebar, top bar, @yield('content'))
+ └── ringkasan.blade.php         ← @extends('layouts.app') + @section('content')
+      ├── @include('partials.icon')
+      ├── @include('partials.barchart')
+      └── @include('partials.help')
+</code></pre>
+<hr />
+<h2 id="4-fitur-per-fitur">4. Fitur per fitur</h2>
+<p>Format tiap fitur: <strong>Route → Controller → Model/Service → View</strong>.</p>
+<h3 id="41-masuk-dan-keluar-loginlogout">4.1 Masuk dan keluar (login/logout)</h3>
+<table>
+<thead>
+<tr>
+<th>Bagian</th>
+<th>File</th>
+<th>Keterangan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Route</td>
+<td><a href="../../routes/web.php">routes/web.php</a></td>
+<td><code>GET /login</code> (nama <code>login</code>, middleware <code>guest</code>), <code>POST /login</code> (<code>guest</code> + <code>throttle:5,1</code>), <code>POST /logout</code> (<code>auth</code>)</td>
+</tr>
+<tr>
+<td>Controller</td>
+<td><a href="../../app/Http/Controllers/AuthController.php">AuthController.php</a></td>
+<td><code>show()</code> baris 12: tampilkan form · <code>login()</code> baris 17: validasi + <code>Auth::attempt()</code> · <code>logout()</code> baris 38: hapus sesi</td>
+</tr>
+<tr>
+<td>Model</td>
+<td><a href="../../app/Models/User.php">User.php</a></td>
+<td>Tabel <code>users</code>: kolom <code>username</code>, <code>password</code> (hash)</td>
+</tr>
+<tr>
+<td>View</td>
+<td><a href="../../resources/views/login.blade.php">login.blade.php</a></td>
+<td>Form masuk + panel kiri berlogo. Memakai <code>partials.headmeta</code> dan <code>partials.prefs</code></td>
+</tr>
+<tr>
+<td>Konfigurasi</td>
+<td><a href="../../config/auth.php">config/auth.php</a>, <a href="../../config/session.php">config/session.php</a>, <code>.env</code> <code>SESSION_DRIVER</code>, <code>SESSION_LIFETIME</code></td>
+<td>Sesi disimpan di tabel <code>sessions</code></td>
+</tr>
+<tr>
+<td>Akun awal</td>
+<td><a href="../../app/Console/Commands/InitApp.php">InitApp.php</a></td>
+<td><code>php artisan flowmon:init</code> membuat akun admin</td>
+</tr>
+</tbody>
+</table>
+<p>Alur <code>login()</code>:</p>
+<pre><code>validate(username, password)  →  Auth::attempt(['username'=&gt;…, 'password'=&gt;…])
+   gagal  → back()-&gt;withErrors(...)       (pesan &quot;Incorrect username or password.&quot;)
+   berhasil → session()-&gt;regenerate() → redirect()-&gt;intended('/')
+</code></pre>
+<blockquote>
+<p><strong>Throttle</strong> <code>throttle:5,1</code> artinya maksimal 5 percobaan per 1 menit per IP. Lebih dari itu → halaman error 429.</p>
+</blockquote>
+<h3 id="42-bahasa-dan-tema">4.2 Bahasa dan tema</h3>
+<table>
+<thead>
+<tr>
+<th>Bagian</th>
+<th>File</th>
+<th>Keterangan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Route bahasa</td>
+<td><a href="../../routes/web.php">routes/web.php</a></td>
+<td><code>GET /lang/{lang}</code> → simpan cookie <code>lang</code> (en/id) → kembali ke halaman sebelumnya</td>
+</tr>
+<tr>
+<td>Middleware</td>
+<td><a href="../../app/Http/Middleware/SetLocale.php">SetLocale.php</a></td>
+<td><code>LOCALES = ['en','id']</code>; cookie dibaca setiap permintaan</td>
+</tr>
+<tr>
+<td>Terjemahan</td>
+<td><a href="../../lang/id.json">lang/id.json</a></td>
+<td><code>&quot;Teks Inggris&quot;: &quot;Teks Indonesia&quot;</code>. Di view ditulis <code>{{ __('Teks Inggris') }}</code></td>
+</tr>
+<tr>
+<td>Tombol</td>
+<td><a href="../../resources/views/partials/prefs.blade.php">partials/prefs.blade.php</a></td>
+<td>Tautan EN/ID + tombol tema</td>
+</tr>
+<tr>
+<td>Tema</td>
+<td><a href="../../resources/views/partials/headmeta.blade.php">partials/headmeta.blade.php</a> (skrip awal) + <a href="../../public/js/flowmon.js#L32">flowmon.js:32</a></td>
+<td>`html[data-theme=light</td>
+</tr>
+<tr>
+<td>Warna</td>
+<td><a href="../../public/css/flowmon.css">flowmon.css</a> baris awal</td>
+<td>Variabel warna <code>:root</code> (terang) dan <code>[data-theme=dark]</code> (gelap)</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>Bahasa <strong>default</strong> adalah Inggris (<code>config/app.php</code> → <code>locale</code>). Uji otomatis memeriksa hal ini.</p>
+</blockquote>
+<h3 id="43-ringkasan">4.3 Ringkasan (<code>/</code>)</h3>
+<table>
+<thead>
+<tr>
+<th>Bagian</th>
+<th>File</th>
+<th>Keterangan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Route</td>
+<td><code>Route::get('/', DashboardController::class)</code></td>
+<td>nama <code>ringkasan</code></td>
+</tr>
+<tr>
+<td>Controller</td>
+<td><a href="../../app/Http/Controllers/DashboardController.php#L19">DashboardController.php:19</a></td>
+<td>Satu fungsi <code>__invoke()</code></td>
+</tr>
+<tr>
+<td>Model</td>
+<td><code>Meter</code>, <code>Reading</code>, <code>UsageWindow</code>, <code>Alert</code>, <code>AlertRule</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Service</td>
+<td><code>WindowService::running()</code> (air keluar hari ini), <code>buckets()</code> (per jam), <code>boundsFor()</code> (batas hari)</td>
+<td></td>
+</tr>
+<tr>
+<td>View</td>
+<td><a href="../../resources/views/ringkasan.blade.php">ringkasan.blade.php</a></td>
+<td><code>partials.barchart</code>, <code>partials.help</code>, <code>partials.icon</code></td>
+</tr>
+<tr>
+<td>Live</td>
+<td><code>@extends('layouts.app', ['live' =&gt; 15])</code></td>
+<td>Halaman dimuat ulang otomatis tiap 15 detik</td>
+</tr>
+</tbody>
+</table>
+<p>Data yang disiapkan controller dan dikirim ke view (<code>compact(...)</code> di akhir fungsi):</p>
+<table>
+<thead>
+<tr>
+<th>Variabel</th>
+<th>Isi</th>
+<th>Dari mana</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>$meters</code>, <code>$meter</code></td>
+<td>Semua meter / meter terpilih</td>
+<td><code>Meter::ordered()</code>, <code>Meter::pick($r-&gt;query('meter'))</code></td>
+</tr>
+<tr>
+<td><code>$overview</code></td>
+<td>Kartu tiap meter (online, air keluar hari ini)</td>
+<td><code>Reading</code> terakhir + <code>running()</code></td>
+</tr>
+<tr>
+<td><code>$runningVolume</code></td>
+<td>Air keluar hari ini</td>
+<td><code>WindowService::running()</code></td>
+</tr>
+<tr>
+<td><code>$hourly</code>, <code>$thisHour</code></td>
+<td>Batang per jam</td>
+<td><code>WindowService::buckets(…, 3600, 24)</code></td>
+</tr>
+<tr>
+<td><code>$daily</code>, <code>$avg7</code>, <code>$yesterday</code></td>
+<td>14 hari terakhir, rata-rata 7 hari, kemarin</td>
+<td><code>UsageWindow</code></td>
+</tr>
+<tr>
+<td><code>$netTotal</code></td>
+<td>Totalizer net = <code>pos_total − neg_total</code></td>
+<td><code>Reading</code> terakhir</td>
+</tr>
+<tr>
+<td><code>$checks</code></td>
+<td>Daftar cek kesehatan singkat</td>
+<td>dihitung di controller</td>
+</tr>
+<tr>
+<td><code>$alerts</code></td>
+<td>3 alert terbaru</td>
+<td><code>Alert</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="44-pemakaian-harian-pemakaian">4.4 Pemakaian Harian (<code>/pemakaian</code>)</h3>
+<table>
+<thead>
+<tr>
+<th>Bagian</th>
+<th>File</th>
+<th>Keterangan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Route</td>
+<td><code>GET /pemakaian</code> (<code>pemakaian</code>), <code>GET /pemakaian/export</code> (<code>pemakaian.export</code>)</td>
+<td></td>
+</tr>
+<tr>
+<td>Controller</td>
+<td><a href="../../app/Http/Controllers/PemakaianController.php">PemakaianController.php</a></td>
+<td><code>index()</code> baris 17 · <code>export()</code> baris 81</td>
+</tr>
+<tr>
+<td>Model</td>
+<td><code>UsageWindow</code> (15 per halaman, <code>simplePaginate</code>)</td>
+<td></td>
+</tr>
+<tr>
+<td>Service</td>
+<td><code>WindowService::buckets()</code> untuk rincian per jam (<code>?day=&lt;unix&gt;</code>); <code>WindowService::compute()</code> untuk rentang bebas (<code>?tab=rentang</code>)</td>
+<td></td>
+</tr>
+<tr>
+<td>View</td>
+<td><a href="../../resources/views/pemakaian.blade.php">pemakaian.blade.php</a></td>
+<td><code>partials.barchart</code>, <code>partials.meterpicker</code></td>
+</tr>
+</tbody>
+</table>
+<p>Parameter URL:</p>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Arti</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>?meter=2</code></td>
+<td>Pilih meter (id)</td>
+</tr>
+<tr>
+<td><code>?day=1766559600</code></td>
+<td>Tampilkan rincian per jam untuk hari yang dimulai pada waktu Unix itu</td>
+</tr>
+<tr>
+<td><code>?tab=rentang&amp;from=…&amp;to=…</code></td>
+<td>Hitung rentang bebas lewat <code>WindowService::compute()</code> (maks. 31 hari, dicek di <code>index()</code>)</td>
+</tr>
+<tr>
+<td><code>/pemakaian/export?xf=2026-12-01&amp;xt=2026-12-31&amp;meter=1</code></td>
+<td>Unduh CSV</td>
+</tr>
+</tbody>
+</table>
+<h3 id="45-grafik-aliran-grafik">4.5 Grafik Aliran (<code>/grafik</code>)</h3>
+<table>
+<thead>
+<tr>
+<th>Bagian</th>
+<th>File</th>
+<th>Keterangan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Controller</td>
+<td><a href="../../app/Http/Controllers/GrafikController.php#L21">GrafikController.php:21</a></td>
+<td><code>RANGES</code> (24j / 7h / 30h) menentukan rentang dan lebar rata-rata (<em>bucket</em>)</td>
+</tr>
+<tr>
+<td>Query</td>
+<td>SQL <code>date_bin(...)</code></td>
+<td>Rata-rata per interval. <strong>Khusus PostgreSQL</strong>: tidak jalan di SQLite</td>
+</tr>
+<tr>
+<td>View</td>
+<td><a href="../../resources/views/grafik.blade.php">grafik.blade.php</a></td>
+<td>Memanggil <code>partials.linechart</code> 4 kali</td>
+</tr>
+<tr>
+<td>Partial</td>
+<td><a href="../../resources/views/partials/linechart.blade.php">partials/linechart.blade.php</a></td>
+<td>Menggambar SVG + garis batas + tabel data</td>
+</tr>
+<tr>
+<td>JS</td>
+<td><a href="../../public/js/flowmon.js#L67">flowmon.js:67</a> <code>initCharts()</code></td>
+<td>Tooltip dan garis bantu saat mouse digerakkan</td>
+</tr>
+</tbody>
+</table>
+<h3 id="46-kesehatan-meter-kesehatan">4.6 Kesehatan Meter (<code>/kesehatan</code>)</h3>
+<table>
+<thead>
+<tr>
+<th>Bagian</th>
+<th>File</th>
+<th>Keterangan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Controller</td>
+<td><a href="../../app/Http/Controllers/KesehatanController.php#L14">KesehatanController.php:14</a></td>
+<td>Pembacaan terakhir + ringkasan 24 jam (SQL agregat) + status setiap aturan alert + batas dari <code>alert_rules.params</code></td>
+</tr>
+<tr>
+<td>View</td>
+<td><a href="../../resources/views/kesehatan.blade.php">kesehatan.blade.php</a></td>
+<td><code>partials.gauge</code> (batang progres), <code>partials.help</code></td>
+</tr>
+<tr>
+<td>Live</td>
+<td><code>'live' =&gt; 15</code></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h3 id="47-alert-alert">4.7 Alert (<code>/alert</code>)</h3>
+<table>
+<thead>
+<tr>
+<th>Bagian</th>
+<th>File</th>
+<th>Keterangan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Route</td>
+<td><code>GET /alert</code>, <code>POST /alert/seen-all</code>, <code>POST /alert/{alert}/seen</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Controller</td>
+<td><a href="../../app/Http/Controllers/AlertController.php">AlertController.php</a></td>
+<td><code>index()</code> baris 13 (<code>?tab=riwayat</code>, selain itu tab aktif/perlu perhatian; 20 per halaman) · <code>seen()</code> baris 27 · <code>seenAll()</code> baris 34</td>
+</tr>
+<tr>
+<td>Model</td>
+<td><a href="../../app/Models/Alert.php">Alert.php</a></td>
+<td>Relasi <code>rule()</code>, <code>window()</code>, <code>meter()</code></td>
+</tr>
+<tr>
+<td>Format</td>
+<td><code>Display::alertStatus()</code>, <code>alertDuration()</code>, <code>alertDetail()</code></td>
+<td>Teks status, durasi, dan penjelasan alert</td>
+</tr>
+<tr>
+<td>View</td>
+<td><a href="../../resources/views/alert.blade.php">alert.blade.php</a></td>
+<td></td>
+</tr>
+<tr>
+<td>Angka lonceng</td>
+<td><a href="../../resources/views/layouts/app.blade.php#L25">layouts/app.blade.php:25</a></td>
+<td><code>Alert::whereNull('seen_at')-&gt;count()</code></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Membuka dan menutup</strong> alert bukan tugas controller ini, melainkan <code>AlertChecker</code> (bagian 5.3). Controller ini hanya menampilkan alert dan mengisi <code>seen_at</code>.</p>
+</blockquote>
+<h3 id="48-log-data-log">4.8 Log Data (<code>/log</code>)</h3>
+<table>
+<thead>
+<tr>
+<th>Bagian</th>
+<th>File</th>
+<th>Keterangan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Controller</td>
+<td><a href="../../app/Http/Controllers/LogController.php#L15">LogController.php:15</a></td>
+<td><code>?tab=pembacaan</code> → <code>Reading</code> (50/halaman) · <code>?tab=pesan</code> → <code>MqttMessage</code> (30/halaman), filter <code>?tanggal=</code> dan <code>?status=</code></td>
+</tr>
+<tr>
+<td>Format status</td>
+<td><code>Display::MESSAGE_STATUSES</code>, <code>messageStatus()</code>, <code>messageReason()</code></td>
+<td>Terjemahan alasan pesan diabaikan</td>
+</tr>
+<tr>
+<td>View</td>
+<td><a href="../../resources/views/log.blade.php">log.blade.php</a></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h3 id="49-pengaturan-pengaturan">4.9 Pengaturan (<code>/pengaturan</code>)</h3>
+<p>Satu controller menangani 5 tab: <code>?tab=general|meters|alerts|account|advanced</code> (<code>PengaturanController::TABS</code>, baris 36).</p>
+<table>
+<thead>
+<tr>
+<th>Tab</th>
+<th>Route simpan</th>
+<th>Fungsi controller</th>
+<th>Disimpan di</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Umum</td>
+<td><code>POST /pengaturan/umum</code></td>
+<td><code>umum()</code> baris 73</td>
+<td><code>settings.window_start</code></td>
+</tr>
+<tr>
+<td>Meter: tambah</td>
+<td><code>POST /pengaturan/meter</code></td>
+<td><code>meterStore()</code> baris 94 → <code>saveMeter()</code> baris 105</td>
+<td><code>meters</code></td>
+</tr>
+<tr>
+<td>Meter: ubah</td>
+<td><code>POST /pengaturan/meter/{meter}</code></td>
+<td><code>meterUpdate()</code> baris 99 → <code>saveMeter()</code></td>
+<td><code>meters</code></td>
+</tr>
+<tr>
+<td>Aturan alert</td>
+<td><code>POST /pengaturan/alert</code></td>
+<td><code>alert()</code> baris 185</td>
+<td><code>alert_rules.enabled</code>, <code>params</code>, <code>consecutive_count</code></td>
+</tr>
+<tr>
+<td>Akun</td>
+<td><code>POST /pengaturan/sandi</code> (+ throttle 5/menit)</td>
+<td><code>sandi()</code> baris 214</td>
+<td><code>users.password</code></td>
+</tr>
+<tr>
+<td>Lanjutan</td>
+<td><code>POST /pengaturan/umum</code> (field <code>net_acc</code>)</td>
+<td><code>umum()</code></td>
+<td><code>settings.net_acc_check_enabled</code></td>
+</tr>
+</tbody>
+</table>
+<p>Pendukung:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Kegunaan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>index()</code> baris 38</td>
+<td>Menyiapkan data semua tab</td>
+</tr>
+<tr>
+<td><code>get()</code> / <code>put()</code> baris 19 / 26</td>
+<td>Baca / tulis tabel <code>settings</code></td>
+</tr>
+<tr>
+<td><code>saveMeter()</code> baris 105</td>
+<td>Validasi kode unik, mapping JSON, kolom mapping dikenal (<code>MessageParser::COLUMNS</code>)</td>
+</tr>
+<tr>
+<td><a href="../../app/Models/Meter.php">Meter.php</a> <code>suggestMapping()</code> / <code>suggestNew()</code></td>
+<td>Isian awal mapping saat menambah meter</td>
+</tr>
+<tr>
+<td><a href="../../app/Support/AlertRuleCatalog.php">AlertRuleCatalog.php</a></td>
+<td>Nama, keterangan, dan kolom parameter setiap aturan</td>
+</tr>
+<tr>
+<td>View <a href="../../resources/views/pengaturan.blade.php">pengaturan.blade.php</a></td>
+<td><code>@if ($tab === …)</code> per tab; <code>partials.meterfields</code> untuk form meter</td>
+</tr>
+</tbody>
+</table>
+<p>Pola simpan yang sama di setiap tab:</p>
+<pre><code>Form POST (+ @csrf)  →  $r-&gt;validate([...])  →  simpan ke model
+   gagal   → kembali ke form + pesan @error
+   berhasil → redirect()-&gt;route('pengaturan', ['tab' =&gt; …])-&gt;with('status', 'pesan')
+                (pesan 'status' tampil sebagai toast di layout)
+</code></pre>
+<hr />
+<h2 id="5-proses-latar-belakang-data-meter">5. Proses latar belakang (data meter)</h2>
+<p>Bagian ini <strong>tidak dipicu oleh pengguna</strong>, melainkan berjalan terus di server.</p>
+<figure class="dg"><pre class="mermaid">flowchart TB
+    R[&quot;R40A&quot;] -- MQTT --&gt; B[&quot;Mosquitto&quot;]
+    B --&gt; L[&quot;ListenMqtt.php&lt;br/&gt;flowmon:listen&quot;]
+    L --&gt; MR[&quot;MessageReceiver::handle()&quot;]
+    MR -- &quot;simpan mentah&quot; --&gt; M[(&quot;mqtt_messages&quot;)]
+    MR --&gt; P[&quot;MessageReceiver::process()&quot;]
+    P --&gt; MP[&quot;MessageParser::parse()&lt;br/&gt;per meter aktif&quot;]
+    MP --&gt; RD[(&quot;readings&quot;)]
+    S[&quot;routes/console.php&lt;br/&gt;scheduler&quot;] -- &quot;tiap jam&quot; --&gt; RW[&quot;RecalcWindows.php&quot;]
+    S -- &quot;tiap menit&quot; --&gt; CA[&quot;CheckAlerts.php&quot;]
+    RW --&gt; WS[&quot;WindowService::recalcRecent()&quot;]
+    WS --&gt; WC[&quot;WindowCalculator::compute()&quot;]
+    WS --&gt; UW[(&quot;usage_windows&quot;)]
+    CA --&gt; AC[&quot;AlertChecker::run()&quot;]
+    AC --&gt; AL[(&quot;alerts&quot;)]
+    RD --&gt; WS
+    RD --&gt; AC
+    UW --&gt; AC
+</pre></figure>
+<h3 id="51-menerima-data-flowmonlisten">5.1 Menerima data: <code>flowmon:listen</code></h3>
+<table>
+<thead>
+<tr>
+<th>Urutan</th>
+<th>File</th>
+<th>Fungsi</th>
+<th>Tugas</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><a href="../../app/Console/Commands/ListenMqtt.php">ListenMqtt.php</a></td>
+<td><code>handle()</code></td>
+<td>Sambung ke broker (<code>config/flowmon.php</code>), subscribe topik <code>MQTT_TOPIC</code>, sambung ulang otomatis (jeda 1→60 detik), putar ulang file cadangan tiap 60 detik</td>
+</tr>
+<tr>
+<td>2</td>
+<td><a href="../../app/Services/MessageReceiver.php#L14">MessageReceiver.php:14</a></td>
+<td><code>handle()</code></td>
+<td>Simpan pesan mentah (<code>status = baru</code>). Gagal simpan → tulis ke <code>storage/app/spool/mqtt.jsonl</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td><a href="../../app/Services/MessageReceiver.php#L42">MessageReceiver.php:42</a></td>
+<td><code>process()</code></td>
+<td>Cari meter aktif yang cocok topik (<code>Meter::acceptsTopic()</code>), olah per meter, tentukan status akhir</td>
+</tr>
+<tr>
+<td>4</td>
+<td><a href="../../app/Services/MessageReceiver.php#L71">MessageReceiver.php:71</a></td>
+<td><code>processFor()</code></td>
+<td>Urai pesan untuk satu meter → <code>Reading::insertOrIgnore()</code>; bila waktu sama sudah ada → lengkapi kolom kosong</td>
+</tr>
+<tr>
+<td>5</td>
+<td><a href="../../app/Services/MessageParser.php#L71">MessageParser.php:71</a></td>
+<td><code>parse()</code></td>
+<td>Ratakan JSON <code>sensorDatas</code>, cocokkan <code>flag</code> dengan mapping, ambil <code>time</code>, skala sinyal (÷ <code>SIGNAL_SCALE</code> 40,95)</td>
+</tr>
+<tr>
+<td>6</td>
+<td><a href="../../app/Services/MessageReceiver.php#L115">MessageReceiver.php:115</a></td>
+<td><code>finish()</code></td>
+<td>Simpan status <code>ok</code> / <code>diabaikan</code> / <code>gagal</code> + alasan</td>
+</tr>
+</tbody>
+</table>
+<p>Konstanta penting di <a href="../../app/Services/MessageParser.php">MessageParser.php</a>:</p>
+<table>
+<thead>
+<tr>
+<th>Konstanta</th>
+<th>Isi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>INTS</code>, <code>FLOATS</code> (baris 11–13)</td>
+<td>Kolom yang dikenal (bilangan bulat / desimal)</td>
+</tr>
+<tr>
+<td><code>BLIIOT_DEFAULT</code> (baris 27)</td>
+<td>Mapping default REG R40A</td>
+</tr>
+<tr>
+<td><code>SIGNAL_SCALE</code> (baris 50)</td>
+<td>40,95: pembagi sinyal up/down</td>
+</tr>
+<tr>
+<td><code>COLUMNS</code> (baris 53)</td>
+<td>Semua kolom yang boleh dipakai di mapping</td>
+</tr>
+</tbody>
+</table>
+<h3 id="52-menghitung-pemakaian-harian-flowmonrecalc">5.2 Menghitung pemakaian harian: <code>flowmon:recalc</code></h3>
+<table>
+<thead>
+<tr>
+<th>Urutan</th>
+<th>File</th>
+<th>Fungsi</th>
+<th>Tugas</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><a href="../../routes/console.php">routes/console.php</a></td>
+<td><code>Schedule::command('flowmon:recalc')-&gt;hourly()</code></td>
+<td>Jadwal tiap jam</td>
+</tr>
+<tr>
+<td>2</td>
+<td><a href="../../app/Console/Commands/RecalcWindows.php">RecalcWindows.php</a></td>
+<td><code>handle()</code></td>
+<td>Argumen <code>{days=3}</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td><a href="../../app/Services/WindowService.php#L149">WindowService.php:149</a></td>
+<td><code>recalcRecent()</code></td>
+<td>Untuk tiap meter aktif dan tiap hari yang sudah selesai</td>
+</tr>
+<tr>
+<td>4</td>
+<td><a href="../../app/Services/WindowService.php#L23">WindowService.php:23</a></td>
+<td><code>boundsFor()</code></td>
+<td>Batas hari dari <code>settings.window_start</code> (default 09:00)</td>
+</tr>
+<tr>
+<td>5</td>
+<td><a href="../../app/Services/WindowService.php#L31">WindowService.php:31</a></td>
+<td><code>compute()</code></td>
+<td>Ambil pembacaan dari database → kirim ke kalkulator</td>
+</tr>
+<tr>
+<td>6</td>
+<td><a href="../../app/Services/WindowCalculator.php#L19">WindowCalculator.php:19</a></td>
+<td><code>compute()</code></td>
+<td><strong>Rumus inti</strong>: buang lonjakan, deteksi reset, Δ maju − Δ balik, cari celah, cek silang integrasi laju</td>
+</tr>
+<tr>
+<td>7</td>
+<td><a href="../../app/Services/WindowService.php#L116">WindowService.php:116</a></td>
+<td><code>store()</code></td>
+<td>Simpan ke <code>usage_windows</code> (tidak menimpa hasil dengan <code>no_data</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>Konstanta rumus di <a href="../../app/Services/WindowCalculator.php#L7-L14">WindowCalculator.php:7-14</a>:</p>
+<table>
+<thead>
+<tr>
+<th>Konstanta</th>
+<th>Nilai</th>
+<th>Arti</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TOL</code></td>
+<td>0,5 m³</td>
+<td>Toleransi derau totalizer</td>
+</tr>
+<tr>
+<td><code>CAP_PER_SEC</code></td>
+<td>0,05 m³/detik</td>
+<td>Kenaikan wajar maksimal</td>
+</tr>
+<tr>
+<td><code>SPIKE_RUN</code></td>
+<td>3</td>
+<td>Lonjakan yang kembali dalam ≤ 3 pembacaan dibuang</td>
+</tr>
+<tr>
+<td><code>MAX_GAP</code></td>
+<td>300 detik</td>
+<td>Jeda lebih dari ini = &quot;Data bolong&quot;</td>
+</tr>
+<tr>
+<td><code>RESET_RATIO</code></td>
+<td>0,5</td>
+<td>Totalizer turun di bawah 50 % = dianggap reset</td>
+</tr>
+<tr>
+<td><code>BACKFLOW_M3</code></td>
+<td>0,1 m³</td>
+<td>Ambang aliran balik</td>
+</tr>
+<tr>
+<td><code>CROSS_PCT</code></td>
+<td>2 %</td>
+<td>Toleransi cek silang dengan integrasi laju (selebihnya <code>mismatch</code>)</td>
+</tr>
+<tr>
+<td><code>FLOW_COVER</code></td>
+<td>0,99</td>
+<td>Cek silang hanya bila data laju ≥ 99 %</td>
+</tr>
+</tbody>
+</table>
+<p>Fungsi lain di <a href="../../app/Services/WindowService.php">WindowService.php</a> yang dipakai halaman:</p>
+<table>
+<thead>
+<tr>
+<th>Fungsi</th>
+<th>Baris</th>
+<th>Dipakai di</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>buckets()</code></td>
+<td>59</td>
+<td>Grafik per jam (Ringkasan, Pemakaian)</td>
+</tr>
+<tr>
+<td><code>running()</code></td>
+<td>99</td>
+<td>Air keluar hari ini</td>
+</tr>
+<tr>
+<td><code>tz()</code></td>
+<td>17</td>
+<td>Zona waktu tampilan (<code>display_timezone</code> di <a href="../../config/app.php">config/app.php</a>, saat ini Asia/Jakarta)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="53-memeriksa-alert-flowmoncheck-alerts">5.3 Memeriksa alert: <code>flowmon:check-alerts</code></h3>
+<table>
+<thead>
+<tr>
+<th>Urutan</th>
+<th>File</th>
+<th>Fungsi</th>
+<th>Tugas</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><a href="../../routes/console.php">routes/console.php</a></td>
+<td><code>-&gt;everyMinute()-&gt;withoutOverlapping()</code></td>
+<td>Jadwal tiap menit</td>
+</tr>
+<tr>
+<td>2</td>
+<td><a href="../../app/Console/Commands/CheckAlerts.php">CheckAlerts.php</a></td>
+<td><code>handle()</code></td>
+<td>Panggil <code>AlertChecker::run()</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td><a href="../../app/Services/AlertChecker.php#L19">AlertChecker.php:19</a></td>
+<td><code>run()</code></td>
+<td>Tutup alert aturan/meter yang mati, lalu untuk setiap aturan aktif × meter aktif panggil <code>check&lt;Kode&gt;()</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td>baris 53–130</td>
+<td><code>checkOffline()</code>, <code>checkErrorCode()</code>, <code>checkSignalQ()</code>, <code>checkWeakSignal()</code>, <code>checkTimeRatio()</code>, <code>checkZeroFlow()</code>, <code>checkBackflow()</code>, <code>checkIncompleteWindow()</code></td>
+<td>Satu fungsi per aturan</td>
+</tr>
+<tr>
+<td>5</td>
+<td>baris 152</td>
+<td><code>consecutive()</code></td>
+<td>Pola &quot;N pembacaan berturut-turut&quot;</td>
+</tr>
+<tr>
+<td>6</td>
+<td>baris 193 / 208</td>
+<td><code>open()</code> / <code>close()</code></td>
+<td>Buka / tutup alert</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>Nama fungsi dibentuk otomatis dari kode aturan: <code>signal_q</code> → <code>checkSignalQ</code>. Aturan <code>clock_drift</code> <strong>tidak punya</strong> <code>checkClockDrift()</code>, jadi tidak pernah diperiksa.</p>
+</blockquote>
+<h3 id="54-daftar-perintah-konsol">5.4 Daftar perintah konsol</h3>
+<table>
+<thead>
+<tr>
+<th>Perintah</th>
+<th>File</th>
+<th>Kapan dipakai</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>php artisan flowmon:init</code></td>
+<td>InitApp.php</td>
+<td>Sekali saat pemasangan</td>
+</tr>
+<tr>
+<td><code>php artisan flowmon:listen</code></td>
+<td>ListenMqtt.php</td>
+<td>Selalu berjalan (kontainer <code>listener</code>)</td>
+</tr>
+<tr>
+<td><code>php artisan schedule:work</code></td>
+<td>(Laravel)</td>
+<td>Selalu berjalan (kontainer <code>scheduler</code>): menjalankan jadwal di <code>routes/console.php</code></td>
+</tr>
+<tr>
+<td><code>php artisan flowmon:recalc 7</code></td>
+<td>RecalcWindows.php</td>
+<td>Hitung ulang 7 hari terakhir secara manual</td>
+</tr>
+<tr>
+<td><code>php artisan flowmon:check-alerts</code></td>
+<td>CheckAlerts.php</td>
+<td>Jalankan cek alert sekali</td>
+</tr>
+<tr>
+<td><code>php artisan flowmon:reprocess --since=&quot;2026-12-24 16:00&quot;</code></td>
+<td>ReprocessMessages.php</td>
+<td>Setelah mapping diperbaiki. Opsi: <code>--status=diabaikan,gagal</code> (default), <code>--since=</code>, <code>--until=</code> (waktu lokal)</td>
+</tr>
+<tr>
+<td><code>php artisan flowmon:publish-test 5</code></td>
+<td>PublishTest.php</td>
+<td>Uji lokal tanpa router</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="6-model-dan-tabel">6. Model dan tabel</h2>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Tabel</th>
+<th>Relasi</th>
+<th>Fungsi bantu</th>
+<th>Dipakai di</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../../app/Models/User.php">User</a></td>
+<td>users</td>
+<td>–</td>
+<td>–</td>
+<td>AuthController, PengaturanController::sandi</td>
+</tr>
+<tr>
+<td><a href="../../app/Models/Meter.php">Meter</a></td>
+<td>meters</td>
+<td>–</td>
+<td><code>ordered()</code>, <code>active()</code>, <code>pick()</code>, <code>acceptsTopic()</code>, <code>suggestMapping()</code>, <code>label()</code></td>
+<td>Hampir semua controller, MessageReceiver, AlertChecker</td>
+</tr>
+<tr>
+<td><a href="../../app/Models/MqttMessage.php">MqttMessage</a></td>
+<td>mqtt_messages</td>
+<td>–</td>
+<td>–</td>
+<td>MessageReceiver, LogController, ReprocessMessages</td>
+</tr>
+<tr>
+<td><a href="../../app/Models/Reading.php">Reading</a></td>
+<td>readings</td>
+<td><code>meter()</code></td>
+<td>–</td>
+<td>Semua halaman data, WindowService, AlertChecker</td>
+</tr>
+<tr>
+<td><a href="../../app/Models/UsageWindow.php">UsageWindow</a></td>
+<td>usage_windows</td>
+<td><code>meter()</code></td>
+<td>–</td>
+<td>Ringkasan, Pemakaian, AlertChecker</td>
+</tr>
+<tr>
+<td><a href="../../app/Models/AlertRule.php">AlertRule</a></td>
+<td>alert_rules</td>
+<td>–</td>
+<td>–</td>
+<td>AlertChecker, Kesehatan, Pengaturan</td>
+</tr>
+<tr>
+<td><a href="../../app/Models/Alert.php">Alert</a></td>
+<td>alerts</td>
+<td><code>rule()</code>, <code>window()</code>, <code>meter()</code></td>
+<td>–</td>
+<td>AlertController, Ringkasan, layout</td>
+</tr>
+<tr>
+<td><a href="../../app/Models/Setting.php">Setting</a></td>
+<td>settings</td>
+<td>–</td>
+<td><code>read($key, $default)</code></td>
+<td>WindowService, PengaturanController</td>
+</tr>
+</tbody>
+</table>
+<p>Rincian kolom ada di <a href="../sistem/DOKUMEN-SISTEM.md#9-kamus-data">Dokumen Sistem → Kamus data</a>.</p>
+<hr />
+<h2 id="7-lapisan-pendukung">7. Lapisan pendukung</h2>
+<h3 id="71-appsupportdisplayphp-format-tampilan">7.1 <code>app/Support/Display.php</code>: format tampilan</h3>
+<p>Semua angka, tanggal, dan label status <strong>untuk ditampilkan</strong> dibuat di sini agar seragam. Di view dipanggil lewat alias <code>D</code>:</p>
+<pre><code class="language-blade">@use('App\Support\Display', 'D')
+{{ D::volume($row-&gt;volume_m3) }}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Fungsi</th>
+<th>Baris</th>
+<th>Hasil</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>num()</code> / <code>volume()</code></td>
+<td>24 / 34</td>
+<td>Angka dengan pemisah ribuan</td>
+</tr>
+<tr>
+<td><code>local()</code></td>
+<td>41</td>
+<td>Ubah UTC → zona waktu tampilan + bahasa aktif</td>
+</tr>
+<tr>
+<td><code>dateTime()</code>, <code>short()</code>, <code>smart()</code></td>
+<td>47 / 53 / 64</td>
+<td>Format tanggal</td>
+</tr>
+<tr>
+<td><code>ago()</code>, <code>agoFrom()</code>, <code>duration()</code></td>
+<td>75 / 91 / 97</td>
+<td>&quot;2 menit lalu&quot;, &quot;1 jam 35 mnt&quot;</td>
+</tr>
+<tr>
+<td><code>quality()</code></td>
+<td>122</td>
+<td>Label + warna kualitas hari (Lengkap / Data bolong / …)</td>
+</tr>
+<tr>
+<td><code>alertStatus()</code>, <code>alertDuration()</code>, <code>alertDetail()</code></td>
+<td>137 / 147 / 162</td>
+<td>Teks alert</td>
+</tr>
+<tr>
+<td><code>MESSAGE_STATUSES</code>, <code>messageStatus()</code>, <code>messageReason()</code></td>
+<td>226 / 234 / 242</td>
+<td>Status dan alasan pesan MQTT</td>
+</tr>
+</tbody>
+</table>
+<h3 id="72-appsupportalertrulecatalogphp-katalog-aturan-alert">7.2 <code>app/Support/AlertRuleCatalog.php</code>: katalog aturan alert</h3>
+<p><code>RULES</code> (baris 12) berisi untuk setiap kode aturan: <strong>nama, keterangan, apakah memakai &quot;N berturut-turut&quot;, dan daftar parameter</strong> (kunci, label, satuan). Form Pengaturan → Aturan alert dan halaman Kesehatan dibuat otomatis dari daftar ini.</p>
+<h3 id="73-terjemahan-langidjson">7.3 Terjemahan: <code>lang/id.json</code></h3>
+<ul>
+<li>Teks di kode ditulis dalam <strong>bahasa Inggris</strong>: <code>__('Water out today')</code>.</li>
+<li>Bila bahasa = id, Laravel mencari kunci itu di <code>lang/id.json</code>: <code>&quot;Water out today&quot;: &quot;Air keluar hari ini&quot;</code>.</li>
+<li>Bila tidak ditemukan, teks Inggris yang tampil. Jadi teks yang muncul dalam bahasa Inggris saat mode ID berarti <strong>kuncinya belum ada</strong> di <code>id.json</code>.</li>
+<li>Teks dengan isian: <code>__('Last data :ago', ['ago' =&gt; $x])</code> ↔ <code>&quot;Last data :ago&quot;: &quot;Data terakhir :ago&quot;</code>.</li>
+</ul>
+<hr />
+<h2 id="8-tampilan-layout-partial-css-js">8. Tampilan: layout, partial, CSS, JS</h2>
+<h3 id="81-layout-utama-resourcesviewslayoutsappbladephp">8.1 Layout utama: <code>resources/views/layouts/app.blade.php</code></h3>
+<table>
+<thead>
+<tr>
+<th>Baris (kira-kira)</th>
+<th>Bagian</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>awal</td>
+<td><code>&lt;html lang&gt;</code> + <code>@include('partials.headmeta')</code></td>
+</tr>
+<tr>
+<td>25</td>
+<td>Hitung <code>$unseenAlerts</code> (angka lonceng)</td>
+</tr>
+<tr>
+<td>30–50</td>
+<td><strong>Sidebar</strong>: logo + daftar menu (array <code>$groups</code>, diulang dengan <code>@foreach</code>)</td>
+</tr>
+<tr>
+<td>52–76</td>
+<td><strong>Top bar</strong>: tombol ☰, Live + jam, <code>partials.prefs</code>, lonceng, menu akun</td>
+</tr>
+<tr>
+<td>78–79</td>
+<td><code>&lt;div class=&quot;content&quot; data-live-root=&quot;15&quot;&gt;</code>, tempat <code>@yield('content')</code></td>
+</tr>
+<tr>
+<td>84–91</td>
+<td>Toast pesan <code>session('status')</code> + <code>&lt;script src=&quot;js/flowmon.js?v=…&quot;&gt;</code> (versi = waktu ubah file, agar cache browser diperbarui)</td>
+</tr>
+</tbody>
+</table>
+<p>Variabel yang dikirim halaman ke layout: <code>@extends('layouts.app', ['title' =&gt; …, 'live' =&gt; 15])</code>.</p>
+<h3 id="82-partial-resourcesviewspartials">8.2 Partial (<code>resources/views/partials/</code>)</h3>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Kegunaan</th>
+<th>Parameter utama</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>headmeta</td>
+<td><code>&lt;meta&gt;</code>, favicon, font, CSS, skrip tema awal</td>
+<td>–</td>
+</tr>
+<tr>
+<td>prefs</td>
+<td>Tombol EN/ID + tema</td>
+<td>–</td>
+</tr>
+<tr>
+<td>icon</td>
+<td>Ikon SVG</td>
+<td><code>name</code>, <code>size</code>, <code>stroke</code></td>
+</tr>
+<tr>
+<td>help</td>
+<td>Ikon <strong>?</strong> dengan tooltip</td>
+<td><code>text</code></td>
+</tr>
+<tr>
+<td>barchart</td>
+<td>Grafik batang (per jam / per hari)</td>
+<td><code>bars</code> [label, v, tip, dim, href], <code>avg</code>, <code>w</code>, <code>h</code>, <code>every</code>, <code>title</code></td>
+</tr>
+<tr>
+<td>linechart</td>
+<td>Grafik garis</td>
+<td><code>$c</code> (title, points, unit, lines = garis batas, vlines), <code>$t0</code>, <code>$t1</code>, <code>$bsec</code>, <code>$xfmt</code>, <code>$tz</code></td>
+</tr>
+<tr>
+<td>gauge</td>
+<td>Batang progres dengan rentang normal</td>
+<td><code>$value</code>, <code>$min</code>, <code>$max</code>, <code>$zone</code>, <code>$tick</code> (batas alert), <code>$state</code></td>
+</tr>
+<tr>
+<td>meterpicker</td>
+<td>Tombol pilih meter</td>
+<td><code>meters</code>, <code>meter</code></td>
+</tr>
+<tr>
+<td>meterfields</td>
+<td>Isian form meter (kode, nama, topik, mapping)</td>
+<td><code>meter</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="83-css-publiccssflowmoncss">8.3 CSS: <code>public/css/flowmon.css</code></h3>
+<p>Satu file, dibagi per bagian (cari komentar <code>/* ---------- … */</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Baris</th>
+<th>Bagian</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1–154</td>
+<td>Variabel warna terang/gelap, font, dasar</td>
+</tr>
+<tr>
+<td>155</td>
+<td>Shell (sidebar + main) · 198: sidebar ciut</td>
+</tr>
+<tr>
+<td>271</td>
+<td>Indikator live</td>
+</tr>
+<tr>
+<td>288</td>
+<td>Judul halaman</td>
+</tr>
+<tr>
+<td>318</td>
+<td>Kartu dan grid · 343: kartu utama (hero)</td>
+</tr>
+<tr>
+<td>369</td>
+<td>Tooltip <strong>?</strong></td>
+</tr>
+<tr>
+<td>388</td>
+<td>Pill status</td>
+</tr>
+<tr>
+<td>415</td>
+<td>Kartu meter · 432: Ringkasan air keluar</td>
+</tr>
+<tr>
+<td>461</td>
+<td>Tab pengaturan</td>
+</tr>
+<tr>
+<td>513</td>
+<td>Grafik · 540: tabel</td>
+</tr>
+<tr>
+<td>559</td>
+<td>Form dan tombol · 599: sakelar · 608: segmented control</td>
+</tr>
+<tr>
+<td>648</td>
+<td>Toast · 661: halaman login</td>
+</tr>
+<tr>
+<td>696</td>
+<td><strong>Responsif</strong> (breakpoint 1180 / 920 / 860 / 640 px)</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>Mengubah warna utama cukup di variabel <code>:root</code> dan <code>[data-theme=&quot;dark&quot;]</code> di bagian atas file.</p>
+</blockquote>
+<h3 id="84-javascript-publicjsflowmonjs">8.4 JavaScript: <code>public/js/flowmon.js</code></h3>
+<p>Tanpa pustaka tambahan. Bekerja lewat atribut <code>data-*</code> di HTML:</p>
+<table>
+<thead>
+<tr>
+<th>Baris</th>
+<th>Fitur</th>
+<th>Atribut HTML</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>11</td>
+<td>Buka/tutup sidebar</td>
+<td><code>[data-nav-toggle]</code>, <code>[data-nav-close]</code>, kelas <code>html.side-mini</code>, <code>body.nav-open</code></td>
+</tr>
+<tr>
+<td>32</td>
+<td>Ganti tema</td>
+<td><code>[data-theme-toggle]</code></td>
+</tr>
+<tr>
+<td>42</td>
+<td>Menu akun</td>
+<td><code>.usermenu</code> (<code>&lt;details&gt;</code>)</td>
+</tr>
+<tr>
+<td>59</td>
+<td>Toast</td>
+<td><code>[data-toast-close]</code></td>
+</tr>
+<tr>
+<td>67</td>
+<td>Grafik interaktif</td>
+<td><code>&lt;svg data-chart='{&quot;pts&quot;:[[x,y,&quot;waktu&quot;,&quot;nilai&quot;],…]}'&gt;</code></td>
+</tr>
+<tr>
+<td>152</td>
+<td>Live refresh</td>
+<td><code>[data-live-root=N]</code>, <code>[data-live-toggle]</code></td>
+</tr>
+</tbody>
+</table>
+<p>Live refresh: setiap N detik halaman diambil ulang dengan <code>fetch</code>, lalu isi <code>.content</code> ditukar tanpa memuat ulang penuh. Live berhenti saat tab tersembunyi, saat pengguna mengetik, atau saat dimatikan lewat tombol Live.</p>
+<hr />
+<h2 id="9-database-migrasi">9. Database: migrasi</h2>
+<p>Dijalankan berurutan dengan <code>php artisan migrate</code> (di produksi otomatis lewat <code>docker/php/entrypoint.sh</code>).</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Isi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0001_01_01_000000_create_users_table</td>
+<td>users, password_reset_tokens, sessions (bawaan)</td>
+</tr>
+<tr>
+<td>0001_01_01_000001 / 000002</td>
+<td>cache, jobs (bawaan)</td>
+</tr>
+<tr>
+<td>2026_11_11_185900_create_flowmon_tables</td>
+<td>users → username; mqtt_messages, readings, usage_windows, alert_rules, alerts, settings</td>
+</tr>
+<tr>
+<td>2026_11_11_190435_relax_generated_columns</td>
+<td>pos_total/neg_total boleh kosong</td>
+</tr>
+<tr>
+<td>2026_11_13_000000_translate_alert_rule_names</td>
+<td>Nama aturan → bahasa Inggris</td>
+</tr>
+<tr>
+<td>2026_11_13_000100_remove_duplicate_open_alerts</td>
+<td>Bersihkan alert ganda</td>
+</tr>
+<tr>
+<td>2026_12_24_000000_add_meters</td>
+<td>Tabel meters + kolom meter_id (multi-meter)</td>
+</tr>
+<tr>
+<td>2026_12_24_000100_widen_signal_columns</td>
+<td>signal_up/down → decimal(8,2)</td>
+</tr>
+<tr>
+<td>2026_12_24_000200_scale_signal_strength</td>
+<td>Skala ulang sinyal lama ÷ 40,95</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Jangan mengubah file migrasi yang sudah dijalankan di produksi.</strong> Buat file migrasi baru: <code>php artisan make:migration nama_perubahan</code>.</p>
+</blockquote>
+<hr />
+<h2 id="10-konfigurasi-dan-deploy">10. Konfigurasi dan deploy</h2>
+<h3 id="101-file-env-tidak-masuk-git">10.1 File <code>.env</code> (tidak masuk git)</h3>
+<table>
+<thead>
+<tr>
+<th>Kunci</th>
+<th>Kegunaan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>APP_KEY</code></td>
+<td>Kunci enkripsi (dibuat <code>php artisan key:generate</code>)</td>
+</tr>
+<tr>
+<td><code>APP_URL</code>, <code>APP_ENV</code>, <code>APP_DEBUG</code></td>
+<td>Alamat dan mode aplikasi (<code>APP_DEBUG=false</code> di produksi)</td>
+</tr>
+<tr>
+<td><code>DB_CONNECTION</code>, <code>DB_HOST</code>, <code>DB_PORT</code>, <code>DB_DATABASE</code>, <code>DB_USERNAME</code>, <code>DB_PASSWORD</code></td>
+<td>Koneksi PostgreSQL</td>
+</tr>
+<tr>
+<td><code>MQTT_HOST</code>, <code>MQTT_PORT</code>, <code>MQTT_USERNAME</code>, <code>MQTT_PASSWORD</code>, <code>MQTT_TOPIC</code>, <code>MQTT_CLIENT_ID</code></td>
+<td>Broker MQTT (dibaca <a href="../../config/flowmon.php">config/flowmon.php</a>)</td>
+</tr>
+<tr>
+<td><code>SESSION_DRIVER</code>, <code>SESSION_LIFETIME</code></td>
+<td>Sesi login</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>Setelah mengubah <code>.env</code> di produksi, jalankan ulang kontainer (entrypoint menjalankan <code>config:cache</code>).</p>
+</blockquote>
+<h3 id="102-docker-produksi">10.2 Docker (produksi)</h3>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Isi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../../Dockerfile">Dockerfile</a></td>
+<td>Image PHP aplikasi</td>
+</tr>
+<tr>
+<td><a href="../../compose.prod.yaml">compose.prod.yaml</a></td>
+<td>Layanan: <code>postgres</code>, <code>mosquitto</code>, <code>app</code> (web), <code>listener</code> (<code>flowmon:listen</code>), <code>scheduler</code> (<code>schedule:work</code>), <code>caddy</code> (HTTPS)</td>
+</tr>
+<tr>
+<td><a href="../../compose.vps.yaml">compose.vps.yaml</a></td>
+<td>Penyesuaian untuk VPS</td>
+</tr>
+<tr>
+<td><a href="../../docker/php/entrypoint.sh">docker/php/entrypoint.sh</a></td>
+<td>Saat start: buat folder storage, <strong>migrate</strong> (hanya kontainer web), <code>config:cache</code>, <code>route:cache</code>, <code>view:cache</code></td>
+</tr>
+<tr>
+<td><a href="../../docker/caddy/Caddyfile">docker/caddy/Caddyfile</a></td>
+<td>Domain dan HTTPS</td>
+</tr>
+<tr>
+<td><a href="../../docker/mosquitto/">docker/mosquitto/</a></td>
+<td>Konfigurasi broker dan ACL</td>
+</tr>
+<tr>
+<td><a href="../../fm.sh">fm.sh</a></td>
+<td>Singkatan <code>docker compose -f compose.prod.yaml -f compose.vps.yaml --env-file .env.production …</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="103-lokal-pengembangan">10.3 Lokal (pengembangan)</h3>
+<pre><code>php artisan serve          ← web di http://127.0.0.1:8000
+php artisan flowmon:listen ← penerima MQTT (terminal terpisah)
+php artisan schedule:work  ← jadwal recalc &amp; alert (terminal terpisah)
+</code></pre>
+<hr />
+<h2 id="11-pengujian-otomatis">11. Pengujian otomatis</h2>
+<p>Jalankan: <code>php artisan test</code>. Pengujian memakai SQLite di memori (lihat <a href="../../phpunit.xml">phpunit.xml</a>), jadi database Anda tidak tersentuh.</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Jumlah uji</th>
+<th>Yang diuji</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>tests/Unit/MessageParserTest.php</td>
+<td>7</td>
+<td>Penguraian JSON datar</td>
+</tr>
+<tr>
+<td>tests/Unit/BliiotParserTest.php</td>
+<td>12</td>
+<td>Format <code>sensorDatas</code> R40A, skala sinyal</td>
+</tr>
+<tr>
+<td>tests/Unit/WindowCalculatorTest.php</td>
+<td>8</td>
+<td>Rumus volume, reset, celah, lonjakan</td>
+</tr>
+<tr>
+<td>tests/Unit/DisplayTest.php</td>
+<td>7</td>
+<td>Format angka dan waktu</td>
+</tr>
+<tr>
+<td>tests/Feature/MultiMeterReceiverTest.php</td>
+<td>8</td>
+<td>Satu pesan → beberapa meter, penggabungan pesan terpecah</td>
+</tr>
+<tr>
+<td>tests/Feature/AlertCheckerTest.php</td>
+<td>7</td>
+<td>Buka/tutup alert</td>
+</tr>
+<tr>
+<td>tests/Feature/ExampleTest.php</td>
+<td>7</td>
+<td>Halaman login, bahasa default, akses tanpa login</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>Setelah mengubah kode, jalankan <code>php artisan test</code>. Semua harus lulus (<strong>passed</strong>) sebelum commit.</p>
+</blockquote>
+<hr />
+<h2 id="12-panduan-mencari-masalah">12. Panduan mencari masalah</h2>
+<h3 id="121-alat-bantu-umum">12.1 Alat bantu umum</h3>
+<table>
+<thead>
+<tr>
+<th>Alat</th>
+<th>Perintah / lokasi</th>
+<th>Kegunaan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Log aplikasi</td>
+<td><code>storage/logs/laravel.log</code></td>
+<td>Pesan error lengkap (<em>stack trace</em>)</td>
+</tr>
+<tr>
+<td>Log kontainer</td>
+<td><code>./fm.sh logs -f listener</code> (atau <code>app</code>, <code>scheduler</code>)</td>
+<td>Keluaran proses di produksi</td>
+</tr>
+<tr>
+<td>Tinker</td>
+<td><code>php artisan tinker</code></td>
+<td>Coba perintah PHP/Eloquent langsung, misalnya <code>App\Models\Reading::latest('measured_at')-&gt;first()</code></td>
+</tr>
+<tr>
+<td>Daftar route</td>
+<td><code>php artisan route:list</code></td>
+<td>Cek URL → controller</td>
+</tr>
+<tr>
+<td>Bersihkan cache</td>
+<td><code>php artisan optimize:clear</code></td>
+<td>Setelah ubah config/route/view tapi tidak berubah</td>
+</tr>
+<tr>
+<td>Pantau MQTT</td>
+<td><code>mosquitto_sub -h … -u … -P … -t &quot;#&quot; -v</code></td>
+<td>Lihat pesan yang benar-benar dikirim router</td>
+</tr>
+<tr>
+<td>Mode debug</td>
+<td><code>.env</code> <code>APP_DEBUG=true</code> (<strong>hanya lokal</strong>)</td>
+<td>Error tampil detail di browser</td>
+</tr>
+</tbody>
+</table>
+<h3 id="122-gejala--di-mana-mencari">12.2 Gejala → di mana mencari</h3>
+<table>
+<thead>
+<tr>
+<th>Gejala</th>
+<th>Kemungkinan penyebab</th>
+<th>Lihat di</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Tidak bisa login</strong></td>
+<td>Username/sandi salah, akun belum dibuat</td>
+<td><code>AuthController::login()</code>; cek <code>php artisan tinker</code> → <code>App\Models\User::pluck('username')</code>. Reset sandi lewat tinker: <code>App\Models\User::where('username','admin')-&gt;update(['password'=&gt;bcrypt('sandiBaru123')])</code></td>
+</tr>
+<tr>
+<td><strong>Error 429</strong> saat login</td>
+<td>Lebih dari 5 percobaan/menit</td>
+<td><code>routes/web.php</code> <code>throttle:5,1</code>; tunggu 1 menit</td>
+</tr>
+<tr>
+<td><strong>Error 419 (Page Expired)</strong></td>
+<td>Sesi habis / token CSRF kedaluwarsa</td>
+<td>Muat ulang halaman. <code>SESSION_LIFETIME</code> di <code>.env</code></td>
+</tr>
+<tr>
+<td><strong>Semua meter Offline</strong></td>
+<td><code>flowmon:listen</code> mati, broker mati, router tidak kirim</td>
+<td>Log <code>listener</code>; <strong>Log Data → Pesan masuk</strong> (ada pesan baru?); <code>mosquitto_sub</code></td>
+</tr>
+<tr>
+<td><strong>Satu meter Offline</strong>, lainnya Online</td>
+<td>Meter tidak merespons di RS485, mapping salah, meter nonaktif</td>
+<td><strong>Pesan masuk</strong> → kolom Alasan (<code>M2: …</code>); <code>MessageReceiver::processFor()</code>; mapping di Pengaturan → Meter</td>
+</tr>
+<tr>
+<td><strong>Pesan &quot;Diabaikan&quot;</strong></td>
+<td>Tidak ada nilai yang cocok dengan mapping, topik tidak cocok</td>
+<td><code>Display::messageReason()</code> untuk arti alasan; <code>MessageParser::parse()</code>; <code>Meter::acceptsTopic()</code></td>
+</tr>
+<tr>
+<td><strong>Pesan &quot;Gagal&quot;</strong></td>
+<td>Pesan bukan JSON, error database</td>
+<td>Kolom Alasan; <code>storage/logs/laravel.log</code></td>
+</tr>
+<tr>
+<td><strong>Angka sinyal up/down aneh</strong> (ribuan)</td>
+<td>Skala</td>
+<td><code>MessageParser::SIGNAL_SCALE</code>, migrasi <code>scale_signal_strength</code></td>
+</tr>
+<tr>
+<td><strong>Volume harian &quot;–&quot; atau terlalu besar</strong></td>
+<td>Celah data, reset totalizer, data uji tercampur</td>
+<td><code>WindowCalculator::compute()</code> dan <code>delta()</code>; kolom <code>flags</code> di <code>usage_windows</code>; hitung ulang <code>php artisan flowmon:recalc 7</code></td>
+</tr>
+<tr>
+<td><strong>Hari &quot;Perlu dicek&quot; (mismatch)</strong></td>
+<td>Totalizer vs integrasi laju berbeda &gt; 2 %</td>
+<td><code>WindowCalculator::CROSS_PCT</code>, <code>integrateFlow()</code></td>
+</tr>
+<tr>
+<td><strong>Pemakaian hari ini tidak bertambah</strong></td>
+<td>Tidak ada pembacaan baru</td>
+<td><code>WindowService::running()</code>; Log Data → Pembacaan</td>
+</tr>
+<tr>
+<td><strong>Pemakaian harian kemarin belum muncul</strong></td>
+<td>Scheduler mati</td>
+<td>Log <code>scheduler</code>; jalankan manual <code>flowmon:recalc</code></td>
+</tr>
+<tr>
+<td><strong>Alert tidak pernah muncul</strong></td>
+<td>Aturan mati, scheduler mati, batas terlalu longgar</td>
+<td>Pengaturan → Aturan alert; <code>AlertChecker::check…()</code>; <code>flowmon:check-alerts</code> manual</td>
+</tr>
+<tr>
+<td><strong>Alert muncul terus (palsu)</strong></td>
+<td>Batas terlalu ketat</td>
+<td>Naikkan <code>consecutive_count</code> (&quot;Setelah … berturut-turut&quot;)</td>
+</tr>
+<tr>
+<td><strong>Grafik kosong di lokal (SQLite)</strong></td>
+<td><code>date_bin()</code> khusus PostgreSQL</td>
+<td><code>GrafikController</code>; pakai PostgreSQL</td>
+</tr>
+<tr>
+<td><strong>Perubahan view/route/config tidak terlihat</strong> di produksi</td>
+<td>Cache Laravel</td>
+<td><code>php artisan optimize:clear</code> atau restart kontainer</td>
+</tr>
+<tr>
+<td><strong>Perubahan CSS/JS tidak terlihat</strong></td>
+<td>Cache browser</td>
+<td>Tekan Ctrl+F5</td>
+</tr>
+<tr>
+<td><strong>Teks masih bahasa Inggris saat mode ID</strong></td>
+<td>Kunci belum ada di <code>lang/id.json</code></td>
+<td>Tambahkan kunci (bagian 7.3)</td>
+</tr>
+<tr>
+<td><strong>Halaman tidak update otomatis</strong></td>
+<td>Live dijeda, halaman tanpa <code>live</code></td>
+<td>Tombol Live; <code>@extends(..., ['live' =&gt; N])</code>; <code>flowmon.js</code> baris 152</td>
+</tr>
+<tr>
+<td><strong>Error 500</strong></td>
+<td>Exception di controller/view</td>
+<td><code>storage/logs/laravel.log</code> (baris paling bawah)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="123-pertanyaan-cepat-lewat-tinker">12.3 Pertanyaan cepat lewat tinker</h3>
+<pre><code class="language-php">// Pembacaan terakhir tiap meter
+App\Models\Meter::all()-&gt;map(fn($m) =&gt; [$m-&gt;code, App\Models\Reading::where('meter_id',$m-&gt;id)-&gt;max('measured_at')]);
+
+// 5 pesan terakhir dan statusnya
+App\Models\MqttMessage::latest('id')-&gt;take(5)-&gt;get(['id','received_at','status','error']);
+
+// Alert yang masih terbuka
+App\Models\Alert::whereNull('closed_at')-&gt;with('rule','meter')-&gt;get();
+
+// Hasil pemakaian 3 hari terakhir meter 1
+App\Models\UsageWindow::where('meter_id',1)-&gt;latest('window_start_at')-&gt;take(3)-&gt;get(['window_start_at','volume_m3','quality','flags']);
+</code></pre>
+<hr />
+<h2 id="13-resep-perubahan-yang-sering-dilakukan">13. Resep perubahan yang sering dilakukan</h2>
+<h3 id="131-menambah-halaman-baru">13.1 Menambah halaman baru</h3>
+<ol>
+<li><strong>Controller</strong>: <code>php artisan make:controller NamaController</code> → tulis fungsi yang <code>return view('nama', [...])</code>.</li>
+<li><strong>Route</strong>: di <a href="../../routes/web.php">routes/web.php</a>, di dalam grup <code>Route::middleware('auth')</code>:
+<code>Route::get('/nama', NamaController::class)-&gt;name('nama');</code></li>
+<li><strong>View</strong>: buat <code>resources/views/nama.blade.php</code>:
+<pre><code class="language-blade">@extends('layouts.app', ['title' =&gt; __('Page name')])
+@section('content')
+    &lt;div class=&quot;head&quot;&gt;&lt;h1&gt;{{ __('Page name') }}&lt;/h1&gt;&lt;/div&gt;
+    &lt;section class=&quot;card&quot;&gt;…&lt;/section&gt;
+@endsection
+</code></pre>
+</li>
+<li><strong>Menu</strong>: tambahkan <code>['nama', __('Page name'), 'ikon']</code> ke array <code>$groups</code> di <a href="../../resources/views/layouts/app.blade.php">layouts/app.blade.php</a>.</li>
+<li><strong>Terjemahan</strong>: tambahkan <code>&quot;Page name&quot;: &quot;Nama halaman&quot;</code> ke <a href="../../lang/id.json">lang/id.json</a>.</li>
+</ol>
+<h3 id="132-menambah-aturan-alert-baru">13.2 Menambah aturan alert baru</h3>
+<ol>
+<li><a href="../../app/Support/AlertRuleCatalog.php">AlertRuleCatalog.php</a>: tambahkan entri di <code>RULES</code> (kode, nama, keterangan, parameter).</li>
+<li><a href="../../app/Services/AlertChecker.php">AlertChecker.php</a>: tambahkan fungsi <code>checkNamaKode(AlertRule $r)</code> yang memanggil <code>open()</code>/<code>close()</code> atau <code>consecutive()</code>.</li>
+<li>Masukkan baris ke tabel <code>alert_rules</code>: lewat migrasi baru, atau tambahkan ke daftar <code>$rules</code> di <a href="../../app/Console/Commands/InitApp.php">InitApp.php</a> lalu jalankan <code>flowmon:init</code> (memakai <code>insertOrIgnore</code>, aman diulang).</li>
+<li>Tambahkan terjemahan ke <code>lang/id.json</code> dan uji di <code>tests/Feature/AlertCheckerTest.php</code>.</li>
+</ol>
+<h3 id="133-menambah-kolom-pembacaan-baru-nilai-meter-baru">13.3 Menambah kolom pembacaan baru (nilai meter baru)</h3>
+<ol>
+<li>Migrasi baru: tambah kolom di <code>readings</code>.</li>
+<li><a href="../../app/Services/MessageParser.php">MessageParser.php</a>: tambahkan nama kolom ke <code>INTS</code> atau <code>FLOATS</code> (otomatis masuk <code>COLUMNS</code>, sehingga diterima di mapping).</li>
+<li><a href="../../app/Models/Reading.php">Reading.php</a>: tambah <code>casts</code> bila perlu.</li>
+<li>Tampilkan di view (misalnya <code>log.blade.php</code>) dan isi mapping meter di Pengaturan → Meter.</li>
+</ol>
+<h3 id="134-menambah-meter-tanpa-mengubah-kode">13.4 Menambah meter (tanpa mengubah kode)</h3>
+<p>Pengaturan → Meter → <strong>Tambah meter</strong>, isi mapping sesuai REG di R40A. Bila ada pesan lama yang ingin dibaca ulang: <code>php artisan flowmon:reprocess --since=&quot;YYYY-MM-DD HH:MM&quot;</code> lalu <code>php artisan flowmon:recalc N</code>.</p>
+<h3 id="135-mengubah-teks-atau-terjemahan">13.5 Mengubah teks atau terjemahan</h3>
+<ul>
+<li>Teks Indonesia saja: ubah nilainya di <code>lang/id.json</code>.</li>
+<li>Teks Inggris (sumber): ubah di view/controller <strong>dan</strong> kunci di <code>lang/id.json</code> harus ikut diganti persis sama.</li>
+</ul>
+<hr />
+<h2 id="14-file-yang-tidak-dipakai">14. File yang tidak dipakai</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Keterangan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>resources/views/welcome.blade.php</code></td>
+<td>Halaman bawaan Laravel, tidak ada route ke sini</td>
+</tr>
+<tr>
+<td><code>resources/css/app.css</code>, <code>resources/js/app.js</code>, <code>vite.config.js</code></td>
+<td>Bawaan Vite; Flowmon memakai <code>public/css</code> dan <code>public/js</code> langsung (tanpa build)</td>
+</tr>
+<tr>
+<td><code>livewire/livewire</code> (composer.json)</td>
+<td>Terpasang tetapi tidak dipakai di view</td>
+</tr>
+<tr>
+<td><code>database/factories/UserFactory.php</code>, <code>database/seeders/DatabaseSeeder.php</code></td>
+<td>Bawaan; data awal dibuat <code>flowmon:init</code></td>
+</tr>
+</tbody>
+</table>
+<p>Semuanya aman dibiarkan. Bila ingin dihapus, lakukan dalam satu commit terpisah lalu jalankan <code>php artisan test</code>.</p>
+<hr />
+<p><em>Flowmon · Tunas Industrial</em></p>
+<script type="module">
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+mermaid.initialize({ startOnLoad: false, theme: 'base', securityLevel: 'loose',
+  flowchart: { htmlLabels: true, curve: 'basis', useMaxWidth: true },
+  er: { useMaxWidth: true },
+  themeVariables: { fontFamily: 'Plus Jakarta Sans, Segoe UI, Arial', fontSize: '15px',
+    primaryColor: '#e8eef8', primaryBorderColor: '#1b427f', primaryTextColor: '#0f172a',
+    secondaryColor: '#fff3d6', tertiaryColor: '#f8fafc', lineColor: '#475569',
+    clusterBkg: '#f8fafc', clusterBorder: '#94a3b8', edgeLabelBackground: '#ffffff' } });
+const els = [...document.querySelectorAll('pre.mermaid')];
+for (let i = 0; i < els.length; i++) { const { svg } = await mermaid.render('dg' + i, els[i].textContent); els[i].innerHTML = svg; }
+document.body.setAttribute('data-ready', '1');
+const only = new URLSearchParams(location.search).get('only'); if (only !== null) { const f = document.querySelectorAll('figure.dg')[+only]; document.body.replaceChildren(f); }
+</script></body></html>

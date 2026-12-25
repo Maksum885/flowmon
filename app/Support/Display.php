@@ -40,13 +40,13 @@ class Display
 
     public static function local(?CarbonInterface $d): ?Carbon
     {
-        return $d ? Carbon::instance($d)->setTimezone(self::tz())->locale('en') : null;
+        return $d ? Carbon::instance($d)->setTimezone(self::tz())->locale(app()->getLocale()) : null;
     }
 
     /** "Thu, 12 Nov 2026 09:00" */
     public static function dateTime(?CarbonInterface $d): string
     {
-        return $d ? self::local($d)->format('D, j M Y H:i') : self::DASH;
+        return $d ? self::local($d)->translatedFormat('D, j M Y H:i') : self::DASH;
     }
 
     /** "12 Nov 09:00" (adds the year when it is not the current year) */
@@ -57,7 +57,7 @@ class Display
         }
         $l = self::local($d);
 
-        return $l->format($l->year === now(self::tz())->year ? 'j M H:i' : 'j M Y H:i');
+        return $l->translatedFormat($l->year === now(self::tz())->year ? 'j M H:i' : 'j M Y H:i');
     }
 
     /** "14:31" for today, otherwise "11 Nov 14:31" */
@@ -80,11 +80,11 @@ class Display
         $sec = max(0, $sec);
 
         return match (true) {
-            $sec < 10 => 'just now',
-            $sec < 60 => $sec . ' sec ago',
-            $sec < 3600 => intdiv($sec, 60) . ' min ago',
-            $sec < 172800 => intdiv($sec, 3600) . ' h ago',
-            default => intdiv($sec, 86400) . ' days ago',
+            $sec < 10 => __('just now'),
+            $sec < 60 => __(':n sec ago', ['n' => $sec]),
+            $sec < 3600 => __(':n min ago', ['n' => intdiv($sec, 60)]),
+            $sec < 172800 => __(':n h ago', ['n' => intdiv($sec, 3600)]),
+            default => __(':n days ago', ['n' => intdiv($sec, 86400)]),
         };
     }
 
@@ -100,19 +100,20 @@ class Display
             return self::DASH;
         }
         $sec = max(0, $sec);
+        [$s, $mi, $hr, $dy] = [__('sec'), __('min'), __('h'), __('d')];
         if ($sec < 60) {
-            return $sec . ' sec';
+            return "{$sec} {$s}";
         }
         $m = intdiv($sec, 60);
         if ($m < 60) {
-            return $m . ' min';
+            return "{$m} {$mi}";
         }
         $h = intdiv($m, 60);
         if ($h < 24) {
-            return $h . ' h' . ($m % 60 ? ' ' . ($m % 60) . ' min' : '');
+            return "{$h} {$hr}" . ($m % 60 ? ' ' . ($m % 60) . " {$mi}" : '');
         }
 
-        return intdiv($h, 24) . ' d' . ($h % 24 ? ' ' . ($h % 24) . ' h' : '');
+        return intdiv($h, 24) . " {$dy}" . ($h % 24 ? ' ' . ($h % 24) . " {$hr}" : '');
     }
 
     // ---------- usage window quality ----------
@@ -121,10 +122,10 @@ class Display
     public static function quality(?string $q): array
     {
         return match ($q) {
-            'complete' => ['ok', 'Complete', null],
-            'gap' => ['warn', 'Data gaps', 'Some readings were missing during this day, so the volume may be slightly off.'],
-            'mismatch' => ['bad', 'Needs review', 'The meter total and the measured flow rate disagree for this day. Please check the meter.'],
-            'no_data' => ['info', 'No data', 'No readings were received during this day.'],
+            'complete' => ['ok', __('Complete'), null],
+            'gap' => ['warn', __('Data gaps'), __('Some readings were missing during this day, so the volume may be slightly off.')],
+            'mismatch' => ['bad', __('Needs review'), __('The meter total and the measured flow rate disagree for this day. Please check the meter.')],
+            'no_data' => ['info', __('No data'), __('No readings were received during this day.')],
             null, '' => ['info', self::DASH, null],
             default => ['info', ucfirst(str_replace('_', ' ', $q)), null],
         };
@@ -136,10 +137,10 @@ class Display
     public static function alertStatus(Alert $a): array
     {
         if (!$a->closed_at) {
-            return ['bad', 'Ongoing'];
+            return ['bad', __('Ongoing')];
         }
 
-        return $a->seen_at ? ['ok', 'Seen'] : ['warn', 'Resolved'];
+        return $a->seen_at ? ['ok', __('Seen')] : ['warn', __('Resolved')];
     }
 
     /** "since 21:17, 2 h 31 min" or "21:17 – 23:48 (2 h 31 min)" */
@@ -148,7 +149,7 @@ class Display
         $end = $a->closed_at ?? now();
         $len = self::duration($end->timestamp - $a->opened_at->timestamp);
         if (!$a->closed_at) {
-            return 'since ' . self::smart($a->opened_at) . ', ' . $len;
+            return __('since :time, :len', ['time' => self::smart($a->opened_at), 'len' => $len]);
         }
         $sameDay = self::local($a->opened_at)->isSameDay(self::local($a->closed_at));
 
@@ -165,42 +166,43 @@ class Display
         $parts = [];
 
         if (array_key_exists('age_seconds', $d)) {
-            $s = 'No data for ' . self::duration((int) $d['age_seconds']);
+            $s = __('No data for :len', ['len' => self::duration((int) $d['age_seconds'])]);
             if (!empty($d['last_reading_at'])) {
-                $s .= ' (last reading ' . $at($d['last_reading_at']) . ')';
+                $s .= ' (' . __('last reading :time', ['time' => $at($d['last_reading_at'])]) . ')';
             }
             $parts[] = $s;
         }
         if (array_key_exists('quality', $d)) {
             $parts[] = match ($d['quality']) {
-                'no_data' => 'No data in this window',
-                'gap' => 'Readings missing'
-                    . (isset($d['max_gap_seconds']) ? ' for up to ' . self::duration((int) $d['max_gap_seconds']) : ''),
-                'mismatch' => 'Meter total and flow rate disagree',
-                default => 'Data quality: ' . self::quality($d['quality'])[1],
+                'no_data' => __('No data in this window'),
+                'gap' => isset($d['max_gap_seconds'])
+                    ? __('Readings missing for up to :len', ['len' => self::duration((int) $d['max_gap_seconds'])])
+                    : __('Readings missing'),
+                'mismatch' => __('Meter total and flow rate disagree'),
+                default => __('Data quality') . ': ' . self::quality($d['quality'])[1],
             };
         }
         if (array_key_exists('neg_delta_m3', $d)) {
-            $parts[] = 'Reverse flow of ' . self::volume($d['neg_delta_m3']);
+            $parts[] = __('Reverse flow of :v', ['v' => self::volume($d['neg_delta_m3'])]);
         }
         if (array_key_exists('minutes', $d)) {
-            $parts[] = 'No flow for ' . self::duration((int) $d['minutes'] * 60);
+            $parts[] = __('No flow for :len', ['len' => self::duration((int) $d['minutes'] * 60)]);
         }
         if (array_key_exists('signal_quality', $d)) {
-            $parts[] = 'Signal quality ' . self::num($d['signal_quality'], 0);
+            $parts[] = __('Signal quality') . ' ' . self::num($d['signal_quality'], 0);
         }
         if (array_key_exists('signal_up', $d) || array_key_exists('signal_down', $d)) {
-            $parts[] = 'Upstream / downstream signal ' . self::num($d['signal_up'] ?? null, 1)
+            $parts[] = __('Upstream / downstream signal') . ' ' . self::num($d['signal_up'] ?? null, 1)
                 . ' / ' . self::num($d['signal_down'] ?? null, 1);
         }
         if (array_key_exists('time_ratio', $d)) {
-            $parts[] = 'Time ratio ' . self::num($d['time_ratio'], 1, '%');
+            $parts[] = __('Time ratio') . ' ' . self::num($d['time_ratio'], 1, '%');
         }
         if (array_key_exists('error_code', $d)) {
-            $parts[] = 'Error code ' . ($d['error_code'] ?? self::DASH);
+            $parts[] = __('Error code') . ' ' . ($d['error_code'] ?? self::DASH);
         }
         if (!empty($d['measured_at']) && $parts) {
-            $parts[count($parts) - 1] .= ' (at ' . $at($d['measured_at']) . ')';
+            $parts[count($parts) - 1] .= ' (' . __('at :time', ['time' => $at($d['measured_at'])]) . ')';
         }
 
         $known = ['age_seconds', 'last_reading_at', 'quality', 'max_gap_seconds', 'neg_delta_m3', 'minutes',
@@ -212,7 +214,7 @@ class Display
         $text = implode(' · ', $parts);
         if ($a->window_id && $a->relationLoaded('window') && $a->window) {
             $day = self::short($a->window->window_start_at) . ' – ' . self::short($a->window->window_end_at);
-            $text = $text ? "Day {$day}: {$text}" : "Day {$day}";
+            $text = $text ? __('Day') . " {$day}: {$text}" : __('Day') . " {$day}";
         }
 
         return $text !== '' ? $text : self::DASH;
@@ -231,7 +233,9 @@ class Display
     /** @return array{0: string, 1: string} */
     public static function messageStatus(?string $s): array
     {
-        return self::MESSAGE_STATUSES[$s] ?? ['info', (string) $s];
+        [$c, $l] = self::MESSAGE_STATUSES[$s] ?? ['info', (string) $s];
+
+        return [$c, __($l)];
     }
 
     /** Translate reasons stored by older versions (Indonesian) into plain English. */
@@ -240,20 +244,31 @@ class Display
         if ($e === null || $e === '') {
             return null;
         }
+        // Catatan per meter: "M1: ... | M2: ..."
+        if (str_contains($e, ' | ') || preg_match('/^[A-Za-z0-9_-]{1,16}: /', $e)) {
+            return implode(' · ', array_map(function (string $part) {
+                if (preg_match('/^([A-Za-z0-9_-]{1,16}): (.+)$/s', $part, $m)) {
+                    return $m[1] . ': ' . self::messageReason($m[2]);
+                }
+
+                return self::messageReason($part);
+            }, explode(' | ', $e)));
+        }
         $map = [
             'Semua nilai nol: meter kemungkinan tidak merespons' => 'Meter not responding (all values zero)',
             'Isi pesan bukan JSON yang valid' => 'Message is not valid JSON',
             'Format waktu pembacaan tidak dikenali' => 'Reading time format not recognised',
             'Tidak ada nilai pembacaan yang dikenali' => 'No meter values found in the message',
             'Pembacaan dengan waktu yang sama sudah ada' => 'Duplicate: a reading with the same time already exists',
+            'Pembacaan gagal: meter tidak merespons' => 'Meter not responding (read failed)',
         ];
         if (isset($map[$e])) {
-            return $map[$e];
+            return __($map[$e]);
         }
         if (preg_match('/^Nilai (\S+) bukan angka$/u', $e, $m)) {
-            return "Value for {$m[1]} is not a number";
+            return __('Value for :f is not a number', ['f' => $m[1]]);
         }
 
-        return $e;
+        return __($e);
     }
 }

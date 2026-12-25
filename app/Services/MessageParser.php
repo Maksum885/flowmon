@@ -38,20 +38,41 @@ class MessageParser
         'signal_down' => 'REG20004',
     ];
 
+
+    /**
+     * Register kekuatan sinyal converter (92/93) adalah bilangan bulat 16-bit 0–4095
+     * (hasil ukur 12-bit), sedangkan layar converter menampilkan 0–99.9. Untuk pesan
+     * R40A nilai ini otomatis dibagi 40.95. Pembagi di pemetaan menggantikannya
+     * (mis. "REG20007/1" bila R40A sudah memakai Ratio sendiri).
+     */
+    public const SIGNAL_COLUMNS = ['signal_up', 'signal_down'];
+
+    public const SIGNAL_SCALE = 40.95;
+
+    /** Semua kolom yang boleh dipetakan (dipakai validasi pengaturan meter). */
+    public const COLUMNS = [...self::INTS, ...self::FLOATS, 'step_q'];
+
     /** Alasan pesan terakhir diabaikan (diisi saat parse() mengembalikan null). */
     public ?string $ignoreReason = null;
 
-    private int $failedPoints = 0;
+    /** @var array<string,true> nama titik yang berstatus gagal ("0") */
+    private array $failedFlags = [];
+
+    /** Pesan R40A membawa status per titik ("1" = terbaca, "0" = gagal). */
+    private bool $hasStatus = false;
 
     /**
      * @param array<string,string> $mapping nama kolom => jalur di JSON (boleh bertitik, mis. "data.flow").
      *        Untuk pesan R40A, nilainya nama titik (mis. "REG21000"). Akhiran "/10" membagi nilai dengan 10.
+     * @param bool $defaults true: kolom yang tidak dipetakan memakai nama bawaan. false (multi-meter):
+     *        hanya kolom yang dipetakan yang dibaca, supaya meter 2 tidak ikut membaca titik meter 1.
      * @return array|null null bila pesan valid tetapi tidak berisi nilai yang dikenali
      */
-    public function parse(string $payload, array $mapping, Carbon $receivedAt): ?array
+    public function parse(string $payload, array $mapping, Carbon $receivedAt, bool $defaults = true): ?array
     {
         $this->ignoreReason = null;
-        $this->failedPoints = 0;
+        $this->failedFlags = [];
+        $this->hasStatus = false;
 
         $data = json_decode($payload, true);
         if (!is_array($data)) {
@@ -66,8 +87,18 @@ class MessageParser
 
         $attrs = [];
         $found = false;
+        $used = [];
         foreach (array_merge(self::INTS, self::FLOATS) as $col) {
-            [$path, $div] = $this->target($mapping[$col] ?? ($bliiot ? (self::BLIIOT_DEFAULT[$col] ?? $col) : $col));
+            $spec = $this->spec($mapping, $col, $bliiot, $defaults);
+            if ($spec === null) {
+                $attrs[$col] = null;
+                continue;
+            }
+            [$path, $div, $explicit] = $this->target($spec);
+            if ($bliiot && !$explicit && in_array($col, self::SIGNAL_COLUMNS, true)) {
+                $div = self::SIGNAL_SCALE;
+            }
+            $used[] = $path;
             $v = Arr::get($data, $path);
             if ($v === null || $v === '') {
                 $attrs[$col] = null;
@@ -85,8 +116,13 @@ class MessageParser
         }
 
         // Register 0092: byte atas = langkah kerja, byte bawah = kualitas sinyal
-        [$path] = $this->target($mapping['step_q'] ?? ($bliiot ? self::BLIIOT_DEFAULT['step_q'] : 'step_q'));
-        $raw = Arr::get($data, $path);
+        $spec = $this->spec($mapping, 'step_q', $bliiot, $defaults);
+        $raw = null;
+        if ($spec !== null) {
+            [$path] = $this->target($spec);
+            $used[] = $path;
+            $raw = Arr::get($data, $path);
+        }
         if (is_numeric($raw) && $attrs['working_step'] === null && $attrs['signal_quality'] === null) {
             $n = (int) round((float) $raw);
             $attrs['working_step'] = ($n >> 8) & 0xFF;
@@ -95,7 +131,7 @@ class MessageParser
         }
 
         if (!$found) {
-            if ($bliiot && $this->failedPoints > 0) {
+            if ($bliiot && array_intersect($used, array_keys($this->failedFlags))) {
                 $this->ignoreReason = 'Pembacaan gagal: meter tidak merespons';
             }
 
@@ -103,7 +139,7 @@ class MessageParser
         }
 
         // R40A tetap mengirim nol bila meter tidak menjawab; semua nol berarti bukan pembacaan nyata
-        if ($bliiot && collect($attrs)->filter(fn($x) => $x !== null)->every(fn($x) => $x == 0)) {
+        if ($bliiot && !$this->hasStatus && collect($attrs)->filter(fn($x) => $x !== null)->every(fn($x) => $x == 0)) {
             $this->ignoreReason = 'Semua nilai nol: meter kemungkinan tidak merespons';
 
             return null;
@@ -123,8 +159,11 @@ class MessageParser
             if (!is_array($item) || !isset($item['flag']) || !array_key_exists('value', $item)) {
                 continue;
             }
+            if (isset($item['status'])) {
+                $this->hasStatus = true;
+            }
             if (isset($item['status']) && (string) $item['status'] === '0') {
-                $this->failedPoints++;
+                $this->failedFlags[(string) $item['flag']] = true;
 
                 continue;
             }
@@ -137,14 +176,29 @@ class MessageParser
         return $flat;
     }
 
-    /** Pisahkan "REG20003/10" menjadi [jalur, pembagi]. */
+    /** Jalur untuk kolom: dari pemetaan, atau nama bawaan bila $defaults. Kosong = tidak dibaca. */
+    private function spec(array $mapping, string $col, bool $bliiot, bool $defaults): ?string
+    {
+        if (array_key_exists($col, $mapping)) {
+            $v = $mapping[$col];
+
+            return is_string($v) && trim($v) !== '' ? trim($v) : null;
+        }
+        if (!$defaults) {
+            return null;
+        }
+
+        return $bliiot ? (self::BLIIOT_DEFAULT[$col] ?? $col) : $col;
+    }
+
+    /** Pisahkan "REG20003/10" menjadi [jalur, pembagi, pembagi ditulis?]. */
     private function target(string $spec): array
     {
         if (preg_match('/^(.+)\/(\d+(?:\.\d+)?)$/', $spec, $m) && (float) $m[2] > 0) {
-            return [$m[1], (float) $m[2]];
+            return [$m[1], (float) $m[2], true];
         }
 
-        return [$spec, 1.0];
+        return [$spec, 1.0, false];
     }
 
     private function timestamp(mixed $v): ?Carbon

@@ -13,7 +13,7 @@ class AlertController extends Controller
     public function index(Request $r, WindowService $svc): View
     {
         $tab = $r->query('tab') === 'riwayat' ? 'riwayat' : 'aktif';
-        $q = Alert::with(['rule', 'window'])->orderByDesc('opened_at');
+        $q = Alert::with(['rule', 'window', 'meter'])->orderByDesc('opened_at');
         if ($tab === 'aktif') {
             $q->where(fn($x) => $x->whereNull('closed_at')->orWhereNull('seen_at'));
         }
@@ -28,13 +28,13 @@ class AlertController extends Controller
     {
         $alert->update(['seen_at' => now()]);
 
-        return back()->with('status', 'Alert marked as seen.');
+        return back()->with('status', __('Alert marked as seen.'));
     }
 
     public function seenAll(): RedirectResponse
     {
         $n = Alert::whereNull('seen_at')->update(['seen_at' => now()]);
 
-        return back()->with('status', $n === 1 ? '1 alert marked as seen.' : "{$n} alerts marked as seen.");
+        return back()->with('status', __(':n alert(s) marked as seen.', ['n' => $n]));
     }
 }

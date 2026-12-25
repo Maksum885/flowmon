@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><title>Manual Pengguna Flowmon</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet"><style>@page { size: A4; margin: 16mm 14mm 16mm 14mm; }
+* { box-sizing: border-box; }
+body { font-family: 'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif; color: #1e293b; font-size: 10.5pt; line-height: 1.55; max-width: 900px; margin: 0 auto; padding: 24px; }
+h1 { color: #1b427f; font-size: 26pt; margin: 0 0 4px; }
+h1 + p { font-size: 13pt; color: #475569; margin-top: 0; }
+h2 { color: #fff; background: #1b427f; padding: 8px 14px; border-radius: 8px; font-size: 15pt; margin: 28px 0 12px; break-after: avoid; border-left: 6px solid #fea30b; }
+h2#daftar-isi { background: none; color: #1b427f; border: 0; padding: 0; }
+h3 { color: #1b427f; font-size: 12.5pt; margin: 20px 0 8px; border-bottom: 2px solid #fea30b; padding-bottom: 3px; break-after: avoid; }
+hr { border: 0; height: 0; margin: 0; }
+figure { margin: 10px 0 12px; break-inside: avoid; }
+img { max-width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; box-shadow: 0 2px 8px rgba(15,23,42,.08); display: block; }
+table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 9.8pt; break-inside: auto; }
+tr { break-inside: avoid; }
+th { background: #e8eef8; color: #1b427f; text-align: left; padding: 6px 9px; border: 1px solid #cbd5e1; }
+td { padding: 6px 9px; border: 1px solid #e2e8f0; vertical-align: top; }
+tbody tr:nth-child(even) td { background: #f8fafc; }
+td:first-child { white-space: nowrap; }
+.nb { display: inline-block; width: 22px; height: 22px; line-height: 22px; border-radius: 50%; background: #e11d48; color: #fff; font: 800 11pt/22px Arial, sans-serif; text-align: center; }
+blockquote { margin: 10px 0; padding: 8px 14px; background: #fff7e6; border-left: 4px solid #fea30b; border-radius: 6px; color: #713f12; break-inside: avoid; }
+blockquote p { margin: 3px 0; }
+a { color: #1b427f; }
+code { background: #f1f5f9; padding: 1px 4px; border-radius: 4px; }
+.cover { text-align: center; padding: 120px 0 60px; break-after: page; }
+.cover img { border: 0; box-shadow: none; width: 260px; margin: 0 auto 50px; }
+.cover h1 { font-size: 34pt; }
+.cover p { font-size: 14pt; color: #475569; }
+.cover .note { font-size: 10pt; margin-top: 80px; }
+@media print { body { padding: 0; max-width: none; } h2 { break-before: page; } h2#daftar-isi { break-before: auto; } }</style></head><body><section class="cover"><img src="img/tunas-logo.png" alt="Tunas Industrial"><h1>Manual Pengguna Flowmon</h1><p>Sistem pemantauan flow meter</p><p class="note">Versi Desember 2026</p></section>
+<p>Manual ini menjelaskan cara memakai Flowmon, mulai dari masuk (login) sampai pengaturan.
+Setiap gambar diberi <strong>kotak merah bernomor</strong>. Nomor di gambar sama dengan nomor di tabel penjelasan di bawahnya.</p>
+<blockquote>
+<p>Data di gambar adalah <strong>data contoh</strong>, bukan data lapangan yang sebenarnya.</p>
+</blockquote>
+<hr />
+<h2 id="daftar-isi">Daftar isi</h2>
+<ol>
+<li><a href="#1-mengenal-flowmon">Mengenal Flowmon</a></li>
+<li><a href="#2-istilah-penting">Istilah penting</a></li>
+<li><a href="#3-masuk-login">Masuk (login)</a></li>
+<li><a href="#4-tampilan-umum">Tampilan umum</a></li>
+<li><a href="#5-ringkasan">Ringkasan</a></li>
+<li><a href="#6-pemakaian-harian">Pemakaian Harian</a></li>
+<li><a href="#7-grafik-aliran">Grafik Aliran</a></li>
+<li><a href="#8-kesehatan-meter">Kesehatan Meter</a></li>
+<li><a href="#9-alert">Alert</a></li>
+<li><a href="#10-log-data">Log Data</a></li>
+<li><a href="#11-pengaturan">Pengaturan</a></li>
+<li><a href="#12-mode-gelap-dan-menu-ringkas">Mode gelap dan menu ringkas</a></li>
+<li><a href="#13-masalah-umum-dan-solusinya">Masalah umum dan solusinya</a></li>
+<li><a href="#14-tips-harian">Tips harian</a></li>
+</ol>
+<hr />
+<h2 id="1-mengenal-flowmon">1. Mengenal Flowmon</h2>
+<p>Flowmon memantau <strong>air yang keluar</strong> dari pompa melalui flow meter ultrasonik.</p>
+<p>Data berjalan seperti ini:</p>
+<p><strong>Flow meter → kabel RS485 → router R40A (4G) → server → layar Flowmon</strong></p>
+<ul>
+<li>Data baru masuk kira-kira <strong>setiap beberapa detik sampai 1 menit</strong>.</li>
+<li>Saat ini ada <strong>2 meter</strong>: <strong>Flow meter 1 (M1)</strong> dan <strong>Flow meter 2 (M2)</strong>.</li>
+<li>Flowmon bisa dibuka dari <strong>komputer maupun HP</strong> lewat browser (Chrome, Edge, dan lainnya).</li>
+<li>Bahasa bisa <strong>Indonesia</strong> atau <strong>Inggris</strong>, tema <strong>terang</strong> atau <strong>gelap</strong>.</li>
+</ul>
+<hr />
+<h2 id="2-istilah-penting">2. Istilah penting</h2>
+<table>
+<thead>
+<tr>
+<th>Istilah</th>
+<th>Artinya</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Air keluar</strong></td>
+<td>Volume bersih air yang lewat meter: aliran maju dikurangi aliran balik. Satuan <strong>m³</strong> (1 m³ = 1.000 liter).</td>
+</tr>
+<tr>
+<td><strong>Hari (09:00 → 09:00)</strong></td>
+<td>Satu hari pemakaian dihitung dari <strong>jam 09:00 sampai jam 09:00 besoknya</strong>, bukan dari jam 00:00. Jam mulai bisa diubah di Pengaturan.</td>
+</tr>
+<tr>
+<td><strong>Totalizer net</strong></td>
+<td>Angka total di meter sejak meter dipasang (seperti angka meteran PLN/PDAM). Angka ini terus bertambah.</td>
+</tr>
+<tr>
+<td><strong>Maju / Balik</strong></td>
+<td>Total aliran ke arah normal (maju) dan ke arah sebaliknya (balik). Aliran balik biasanya sangat kecil.</td>
+</tr>
+<tr>
+<td><strong>Laju aliran</strong></td>
+<td>Seberapa deras air mengalir <strong>saat ini</strong>, dalam <strong>m³/jam (m³/h)</strong>.</td>
+</tr>
+<tr>
+<td><strong>Online / Offline</strong></td>
+<td><strong>Online</strong> = data terakhir masuk kurang dari 5 menit lalu. <strong>Offline</strong> = lebih dari 5 menit tidak ada data.</td>
+</tr>
+<tr>
+<td><strong>Kualitas sinyal</strong></td>
+<td>Seberapa jelas kedua sensor saling &quot;mendengar&quot; (0–99). Makin tinggi makin baik. Angka rendah biasanya karena gelembung udara, kotoran, atau sensor kendur.</td>
+</tr>
+<tr>
+<td><strong>Kekuatan sinyal (Upstream / Downstream)</strong></td>
+<td>Kekuatan suara yang diterima tiap sensor (0–99,9). Keduanya sebaiknya tinggi dan mirip.</td>
+</tr>
+<tr>
+<td><strong>Time ratio</strong></td>
+<td>Perbandingan waktu tempuh suara yang terukur dengan yang seharusnya. Normal <strong>95–105 %</strong>, idealnya dekat 100 %.</td>
+</tr>
+<tr>
+<td><strong>Kode error</strong></td>
+<td>Kode cek mandiri dari converter. <strong>0 = tidak ada error</strong>. Angka lain bisa dicek di manual converter.</td>
+</tr>
+<tr>
+<td><strong>Alert</strong></td>
+<td>Peringatan otomatis bila ada yang tidak normal, misalnya meter offline atau sinyal rendah.</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Tips:</strong> Di layar ada ikon <strong>?</strong> kecil di samping beberapa judul. Arahkan mouse (atau ketuk di HP) ke ikon itu untuk melihat penjelasan singkat.</p>
+</blockquote>
+<hr />
+<h2 id="3-masuk-login">3. Masuk (login)</h2>
+<p>Buka alamat Flowmon di browser, lalu halaman masuk akan tampil.</p>
+<figure><img src="img/01-login.png" alt="Halaman masuk" /></figure>
+<table>
+<thead>
+<tr>
+<th>No</th>
+<th>Bagian</th>
+<th>Fungsi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="nb">1</span></td>
+<td><strong>Nama pengguna</strong></td>
+<td>Ketik nama pengguna (username) Anda.</td>
+</tr>
+<tr>
+<td><span class="nb">2</span></td>
+<td><strong>Kata sandi</strong></td>
+<td>Ketik kata sandi. Tombol <strong>Lihat</strong> menampilkan kata sandi agar bisa dicek sebelum masuk.</td>
+</tr>
+<tr>
+<td><span class="nb">3</span></td>
+<td><strong>Masuk</strong></td>
+<td>Tekan untuk masuk ke sistem.</td>
+</tr>
+<tr>
+<td><span class="nb">4</span></td>
+<td><strong>EN / ID</strong></td>
+<td>Pilih bahasa tampilan: Inggris atau Indonesia.</td>
+</tr>
+<tr>
+<td><span class="nb">5</span></td>
+<td><strong>Tema</strong></td>
+<td>Ganti tampilan terang atau gelap.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Langkah:</strong></p>
+<ol>
+<li>Isi nama pengguna dan kata sandi.</li>
+<li>Tekan <strong>Masuk</strong>.</li>
+<li>Bila berhasil, halaman <strong>Ringkasan</strong> langsung terbuka.</li>
+</ol>
+<blockquote>
+<p>Bila muncul pesan salah, periksa huruf besar/kecil dan pastikan Caps Lock mati.
+Satu akun boleh dipakai di beberapa komputer/HP sekaligus.</p>
+</blockquote>
+<hr />
+<h2 id="4-tampilan-umum">4. Tampilan umum</h2>
+<p>Bagian ini selalu ada di setiap halaman.</p>
+<figure><img src="img/02-tampilan-umum.png" alt="Tampilan umum" /></figure>
+<table>
+<thead>
+<tr>
+<th>No</th>
+<th>Bagian</th>
+<th>Fungsi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="nb">1</span></td>
+<td><strong>Tombol menu (☰)</strong></td>
+<td>Membuka/menutup menu samping. Di komputer, menu diciutkan menjadi ikon saja agar layar lebih lega. Di HP, menu muncul dari samping.</td>
+</tr>
+<tr>
+<td><span class="nb">2</span></td>
+<td><strong>Menu samping</strong></td>
+<td>Pindah halaman: <strong>Ringkasan, Pemakaian Harian, Grafik Aliran, Kesehatan Meter, Alert, Log Data, Pengaturan</strong>. Angka merah di <strong>Alert</strong> = jumlah alert yang belum dilihat.</td>
+</tr>
+<tr>
+<td><span class="nb">3</span></td>
+<td><strong>Live + jam</strong></td>
+<td>Tanda bahwa halaman <strong>diperbarui otomatis</strong>. Jam ditampilkan dalam format 24 jam. Klik untuk <strong>menjeda</strong> pembaruan, klik lagi untuk melanjutkan.</td>
+</tr>
+<tr>
+<td><span class="nb">4</span></td>
+<td><strong>EN / ID</strong></td>
+<td>Ganti bahasa.</td>
+</tr>
+<tr>
+<td><span class="nb">5</span></td>
+<td><strong>Tema</strong></td>
+<td>Ganti mode terang/gelap. Pilihan disimpan di browser.</td>
+</tr>
+<tr>
+<td><span class="nb">6</span></td>
+<td><strong>Lonceng</strong></td>
+<td>Membuka halaman Alert. Angka merah = alert yang belum dilihat.</td>
+</tr>
+<tr>
+<td><span class="nb">7</span></td>
+<td><strong>Akun (AD)</strong></td>
+<td>Membuka menu akun (lihat di bawah).</td>
+</tr>
+</tbody>
+</table>
+<p>Pembaruan otomatis berjalan di halaman:</p>
+<ul>
+<li><strong>Ringkasan</strong> dan <strong>Kesehatan Meter</strong>: setiap <strong>15 detik</strong>;</li>
+<li><strong>Grafik Aliran</strong>: setiap <strong>60 detik</strong>.</li>
+</ul>
+<h3 id="menu-akun">Menu akun</h3>
+<figure><img src="img/03-menu-akun.png" alt="Menu akun" /></figure>
+<table>
+<thead>
+<tr>
+<th>No</th>
+<th>Bagian</th>
+<th>Fungsi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="nb">1</span></td>
+<td><strong>Ganti kata sandi</strong></td>
+<td>Langsung ke Pengaturan → Akun.</td>
+</tr>
+<tr>
+<td><span class="nb">2</span></td>
+<td><strong>Keluar</strong></td>
+<td>Keluar dari sistem (logout). Lakukan ini bila memakai komputer bersama.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="5-ringkasan">5. Ringkasan</h2>
+<p>Halaman utama. Di sini terlihat <strong>berapa banyak air yang keluar hari ini</strong>, per jam, dan per hari.</p>
+<figure><img src="img/04-ringkasan.png" alt="Ringkasan" /></figure>
+<table>
+<thead>
+<tr>
+<th>No</th>
+<th>Bagian</th>
+<th>Fungsi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="nb">1</span></td>
+<td><strong>Kartu meter</strong></td>
+<td>Satu kartu per flow meter: <strong>air keluar hari ini</strong>, laju aliran, dan kapan data terakhir masuk. Label <strong>Online</strong> hijau = data lancar, <strong>Offline</strong> merah = data terhenti. <strong>Klik kartu</strong> untuk menampilkan detail meter itu di bawahnya.</td>
+</tr>
+<tr>
+<td><span class="nb">2</span></td>
+<td><strong>Air keluar hari ini</strong></td>
+<td>Angka besar: volume air bersih sejak jam 09:00 hari ini. Garis oranye menunjukkan seberapa jauh hari ini sudah berjalan (09:00 → 09:00 besok).</td>
+</tr>
+<tr>
+<td><span class="nb">3</span></td>
+<td><strong>Jam ini / Kemarin / Rata-rata 7 hari</strong></td>
+<td><strong>Jam ini</strong> = air keluar sejak awal jam berjalan. <strong>Kemarin</strong> = total hari sebelumnya. <strong>Rata-rata 7 hari</strong> = pembanding: apakah hari ini lebih banyak atau lebih sedikit dari biasanya.</td>
+</tr>
+<tr>
+<td><span class="nb">4</span></td>
+<td><strong>Totalizer net</strong></td>
+<td>Angka total meter (seperti meteran), ditambah <strong>Maju</strong>, <strong>Balik</strong>, dan <strong>Laju aliran sekarang</strong>.</td>
+</tr>
+<tr>
+<td><span class="nb">5</span></td>
+<td><strong>Air keluar per jam</strong></td>
+<td>Grafik batang untuk setiap jam hari ini. Arahkan mouse ke batang untuk melihat angka pastinya. Batang pucat = jam yang masih berjalan.</td>
+</tr>
+<tr>
+<td><span class="nb">6</span></td>
+<td><strong>Air keluar per hari</strong></td>
+<td>Grafik 14 hari terakhir. Garis putus-putus = rata-rata 7 hari. Batang pucat = hari ini atau hari yang datanya tidak lengkap. <strong>Klik satu batang</strong> untuk melihat rincian per jam hari itu. Tombol <strong>Semua hari</strong> membuka halaman Pemakaian Harian.</td>
+</tr>
+<tr>
+<td><span class="nb">7</span></td>
+<td><strong>Kesehatan meter</strong></td>
+<td>Ringkasan cepat: data masuk, kualitas sinyal, time ratio, kode error. Semua <strong>OK</strong> hijau = meter sehat. <strong>Detail</strong> membuka halaman Kesehatan Meter.</td>
+</tr>
+<tr>
+<td><span class="nb">8</span></td>
+<td><strong>Alert</strong></td>
+<td>3 alert terbaru. Titik merah = masih berlangsung. <strong>Lihat semua alert</strong> membuka halaman Alert.</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Tips:</strong> Bila <strong>Ringkasan</strong> hanya menampilkan satu meter di bagian bawah, klik kartu meter lain di <span class="nb">1</span> untuk berpindah.</p>
+</blockquote>
+<hr />
+<h2 id="6-pemakaian-harian">6. Pemakaian Harian</h2>
+<p>Untuk melihat <strong>air keluar per hari</strong> dan <strong>per jam</strong>, serta mengunduh laporan.</p>
+<figure><img src="img/05-pemakaian.png" alt="Pemakaian harian" /></figure>
+<table>
+<thead>
+<tr>
+<th>No</th>
+<th>Bagian</th>
+<th>Fungsi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="nb">1</span></td>
+<td><strong>Pilih meter</strong></td>
+<td>Pilih Flow meter 1 atau Flow meter 2.</td>
+</tr>
+<tr>
+<td><span class="nb">2</span></td>
+<td><strong>Per hari / Rentang bebas</strong></td>
+<td><strong>Per hari</strong> = daftar per hari (09:00 → 09:00). <strong>Rentang bebas</strong> = hitung volume dari jam berapa saja sampai jam berapa saja.</td>
+</tr>
+<tr>
+<td><span class="nb">3</span></td>
+<td><strong>Grafik per hari</strong></td>
+<td>Batang biru = volume per hari. Batang pucat = hari yang <strong>datanya bolong</strong> (ada data hilang). <strong>Klik batang</strong> untuk melihat rincian per jam.</td>
+</tr>
+<tr>
+<td><span class="nb">4</span></td>
+<td><strong>Rincian per jam</strong></td>
+<td>Muncul setelah klik satu hari. Menunjukkan air keluar setiap jam pada hari itu. Bagus untuk melihat <strong>jam sibuk</strong> dan jam sepi.</td>
+</tr>
+<tr>
+<td><span class="nb">5</span></td>
+<td><strong>Tutup</strong></td>
+<td>Menutup rincian per jam.</td>
+</tr>
+<tr>
+<td><span class="nb">6</span></td>
+<td><strong>Per jam</strong></td>
+<td>Tombol di tabel untuk membuka rincian per jam dari hari yang dipilih.</td>
+</tr>
+<tr>
+<td><span class="nb">7</span></td>
+<td><strong>Ekspor ke Excel (CSV)</strong></td>
+<td>Pilih tanggal <strong>Dari</strong> dan <strong>Sampai</strong>, lalu tekan <strong>Unduh CSV</strong>. File bisa dibuka di Excel.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Arti status di tabel:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Artinya</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>✅ <strong>Lengkap</strong></td>
+<td>Data hari itu lengkap, volume bisa dipercaya.</td>
+</tr>
+<tr>
+<td>⚠️ <strong>Data bolong</strong></td>
+<td>Ada data yang hilang (misalnya sinyal 4G putus). Volume tetap dihitung, tapi mungkin sedikit meleset.</td>
+</tr>
+<tr>
+<td>❌ <strong>Perlu dicek</strong></td>
+<td>Angka total meter dan laju aliran tidak cocok. Periksa meter.</td>
+</tr>
+<tr>
+<td><strong>Tidak ada data</strong></td>
+<td>Tidak ada data masuk sama sekali hari itu.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="rentang-bebas">Rentang bebas</h3>
+<figure><img src="img/06-pemakaian-rentang.png" alt="Rentang bebas" /></figure>
+<table>
+<thead>
+<tr>
+<th>No</th>
+<th>Bagian</th>
+<th>Fungsi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="nb">1</span></td>
+<td><strong>Dari / Sampai + Hitung</strong></td>
+<td>Isi tanggal dan jam mulai serta selesai (maksimal 31 hari), lalu tekan <strong>Hitung</strong>.</td>
+</tr>
+<tr>
+<td><span class="nb">2</span></td>
+<td><strong>Hasil</strong></td>
+<td>Volume air keluar pada rentang tersebut, beserta statusnya (Lengkap / Data bolong).</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>Contoh pemakaian: menghitung air keluar selama satu shift kerja, misalnya 07:00 sampai 15:00.</p>
+</blockquote>
+<hr />
+<h2 id="7-grafik-aliran">7. Grafik Aliran</h2>
+<p>Untuk melihat <strong>pola aliran</strong> dari waktu ke waktu.</p>
+<figure><img src="img/07-grafik.png" alt="Grafik aliran" /></figure>
+<table>
+<thead>
+<tr>
+<th>No</th>
+<th>Bagian</th>
+<th>Fungsi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="nb">1</span></td>
+<td><strong>Pilih meter</strong></td>
+<td>Pilih flow meter yang ingin dilihat.</td>
+</tr>
+<tr>
+<td><span class="nb">2</span></td>
+<td><strong>24 jam / 7 hari / 30 hari</strong></td>
+<td>Pilih rentang waktu grafik.</td>
+</tr>
+<tr>
+<td><span class="nb">3</span></td>
+<td><strong>Grafik</strong></td>
+<td>Arahkan mouse ke grafik untuk melihat angka dan jam yang tepat. Grafik yang tersedia: <strong>Laju aliran</strong>, <strong>Kecepatan</strong>, <strong>Kualitas sinyal</strong>, dan <strong>Time ratio</strong>.</td>
+</tr>
+<tr>
+<td><span class="nb">4</span></td>
+<td><strong>Garis batas (putus-putus)</strong></td>
+<td>Batas alert. Bila garis biru turun <strong>di bawah</strong> batas kualitas sinyal, atau keluar dari batas <strong>Min/Max</strong> time ratio, akan muncul alert.</td>
+</tr>
+<tr>
+<td><span class="nb">5</span></td>
+<td><strong>Tabel data</strong></td>
+<td>Klik untuk melihat angka grafik dalam bentuk tabel.</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Cara membaca:</strong> aliran yang tiba-tiba jatuh ke 0 di jam kerja bisa berarti pompa mati atau pipa tertutup. Kualitas sinyal yang turun terus-menerus bisa berarti sensor perlu dibersihkan.</p>
+</blockquote>
+<hr />
+<h2 id="8-kesehatan-meter">8. Kesehatan Meter</h2>
+<p>Untuk mengecek apakah <strong>meter bekerja dengan baik</strong>.</p>
+<figure><img src="img/08-kesehatan.png" alt="Kesehatan meter" /></figure>
+<table>
+<thead>
+<tr>
+<th>No</th>
+<th>Bagian</th>
+<th>Fungsi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="nb">1</span></td>
+<td><strong>Kualitas sinyal</strong></td>
+<td>Angka saat ini (0–99) beserta rata-rata dan nilai terendah 24 jam. Normal bila di atas batas alert (default 50).</td>
+</tr>
+<tr>
+<td><span class="nb">2</span></td>
+<td><strong>Time ratio</strong></td>
+<td>Angka saat ini. Normal di antara <strong>95–105 %</strong>.</td>
+</tr>
+<tr>
+<td><span class="nb">3</span></td>
+<td><strong>Kekuatan sinyal</strong></td>
+<td>Upstream dan downstream. Keduanya sebaiknya tinggi dan mirip.</td>
+</tr>
+<tr>
+<td><span class="nb">4</span></td>
+<td><strong>Kode error</strong></td>
+<td><strong>0</strong> = tidak ada error. Ditampilkan juga berapa kali error dalam 24 jam.</td>
+</tr>
+<tr>
+<td><span class="nb">5</span></td>
+<td><strong>Keterangan warna</strong></td>
+<td>Bagian hijau pada batang = rentang normal. Garis kecil = batas alert.</td>
+</tr>
+<tr>
+<td><span class="nb">6</span></td>
+<td><strong>Pemeriksaan alert</strong></td>
+<td>Daftar semua pemeriksaan otomatis dan statusnya: <strong>OK</strong> (normal), <strong>Alert aktif</strong> (sedang ada alert, klik untuk membuka halaman Alert), atau <strong>Mati</strong> (pemeriksaan dimatikan).</td>
+</tr>
+<tr>
+<td><span class="nb">7</span></td>
+<td><strong>Ubah batas</strong></td>
+<td>Langsung ke Pengaturan → Aturan alert untuk mengubah batas.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="9-alert">9. Alert</h2>
+<p>Daftar <strong>peringatan</strong> yang dibuat otomatis oleh sistem.</p>
+<figure><img src="img/09-alert.png" alt="Alert" /></figure>
+<table>
+<thead>
+<tr>
+<th>No</th>
+<th>Bagian</th>
+<th>Fungsi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="nb">1</span></td>
+<td><strong>Perlu perhatian / Riwayat</strong></td>
+<td><strong>Perlu perhatian</strong> = alert yang masih berlangsung atau belum dilihat. <strong>Riwayat</strong> = semua alert yang pernah terjadi.</td>
+</tr>
+<tr>
+<td><span class="nb">2</span></td>
+<td><strong>Tandai semua dilihat</strong></td>
+<td>Menandai semua alert sebagai sudah dilihat. Angka merah di menu dan lonceng akan hilang.</td>
+</tr>
+<tr>
+<td><span class="nb">3</span></td>
+<td><strong>Nama alert</strong></td>
+<td>Jenis masalah, meter yang terkena, dan penjelasan singkatnya.</td>
+</tr>
+<tr>
+<td><span class="nb">4</span></td>
+<td><strong>Status</strong></td>
+<td>❌ <strong>Berlangsung</strong> = masalah masih terjadi. ⚠️ <strong>Selesai</strong> = masalah sudah hilang sendiri.</td>
+</tr>
+<tr>
+<td><span class="nb">5</span></td>
+<td><strong>Tandai dilihat</strong></td>
+<td>Tandai satu alert sebagai sudah dilihat.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Jenis alert:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Alert</th>
+<th>Kapan muncul</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Meter offline</td>
+<td>Tidak ada data selama N menit.</td>
+</tr>
+<tr>
+<td>Kode error meter</td>
+<td>Meter melaporkan kode error.</td>
+</tr>
+<tr>
+<td>Kualitas sinyal rendah</td>
+<td>Kualitas sinyal di bawah batas minimum.</td>
+</tr>
+<tr>
+<td>Sinyal upstream / downstream lemah</td>
+<td>Kekuatan sinyal di bawah batas.</td>
+</tr>
+<tr>
+<td>Time ratio di luar rentang</td>
+<td>Time ratio di luar batas normal.</td>
+</tr>
+<tr>
+<td>Aliran balik</td>
+<td>Aliran balik dalam sehari melebihi batas.</td>
+</tr>
+<tr>
+<td>Tidak ada aliran terlalu lama</td>
+<td>Aliran nol selama N menit.</td>
+</tr>
+<tr>
+<td>Data harian tidak lengkap</td>
+<td>Dalam sehari ada data hilang atau tidak konsisten.</td>
+</tr>
+<tr>
+<td>Jam meter tidak tepat</td>
+<td>Jam meter berbeda jauh dari jam server.</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Penting:</strong> &quot;Tandai dilihat&quot; <strong>tidak memperbaiki</strong> masalahnya. Ini hanya tanda bahwa Anda sudah tahu. Status &quot;Selesai&quot; muncul sendiri bila kondisinya sudah normal kembali.
+Tanda &quot;dilihat&quot; berlaku untuk <strong>semua pengguna</strong> yang memakai akun ini.</p>
+</blockquote>
+<hr />
+<h2 id="10-log-data">10. Log Data</h2>
+<p>Catatan data mentah. Biasanya dipakai saat <strong>mengecek masalah</strong> atau bersama teknisi.</p>
+<h3 id="pembacaan">Pembacaan</h3>
+<figure><img src="img/10-log-pembacaan.png" alt="Log pembacaan" /></figure>
+<table>
+<thead>
+<tr>
+<th>No</th>
+<th>Bagian</th>
+<th>Fungsi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="nb">1</span></td>
+<td><strong>Pilih meter</strong></td>
+<td>Pilih flow meter.</td>
+</tr>
+<tr>
+<td><span class="nb">2</span></td>
+<td><strong>Pembacaan / Pesan masuk</strong></td>
+<td><strong>Pembacaan</strong> = angka meter yang sudah diolah. <strong>Pesan masuk</strong> = pesan asli yang dikirim router.</td>
+</tr>
+<tr>
+<td><span class="nb">3</span></td>
+<td><strong>Tanggal + Terapkan</strong></td>
+<td>Pilih tanggal lalu tekan <strong>Terapkan</strong> untuk melihat data hari itu. Kosongkan untuk melihat data terbaru.</td>
+</tr>
+<tr>
+<td><span class="nb">4</span></td>
+<td><strong>Kolom tabel</strong></td>
+<td>Waktu, laju aliran, kecepatan, total maju, total balik, kualitas sinyal, time ratio, dan kode error dari setiap pembacaan.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="pesan-masuk">Pesan masuk</h3>
+<figure><img src="img/11-log-pesan.png" alt="Log pesan masuk" /></figure>
+<table>
+<thead>
+<tr>
+<th>No</th>
+<th>Bagian</th>
+<th>Fungsi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="nb">1</span></td>
+<td><strong>Status</strong></td>
+<td>Saring pesan berdasarkan status: Semua, Diproses, Diabaikan, Gagal, Menunggu.</td>
+</tr>
+<tr>
+<td><span class="nb">2</span></td>
+<td><strong>Status pesan</strong></td>
+<td>✅ <strong>Diproses</strong> = pesan dibaca dengan baik. ⚠️ <strong>Diabaikan</strong> = pesan tidak berisi data meter (misalnya pesan status router). ❌ <strong>Gagal</strong> = pesan tidak bisa dibaca.</td>
+</tr>
+<tr>
+<td><span class="nb">3</span></td>
+<td><strong>Alasan</strong></td>
+<td>Penjelasan mengapa pesan diabaikan/gagal, atau catatan bila salah satu meter tidak merespons (contoh: <em>M2: Meter tidak merespons</em>).</td>
+</tr>
+<tr>
+<td><span class="nb">4</span></td>
+<td><strong>Pesan</strong></td>
+<td>Isi pesan asli dari router (untuk teknisi).</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="11-pengaturan">11. Pengaturan</h2>
+<p>Pengaturan dibagi menjadi <strong>5 tab</strong> di sebelah kiri. Klik tab untuk membuka isinya.</p>
+<h3 id="111-umum">11.1 Umum</h3>
+<figure><img src="img/12-set-umum.png" alt="Pengaturan umum" /></figure>
+<table>
+<thead>
+<tr>
+<th>No</th>
+<th>Bagian</th>
+<th>Fungsi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="nb">1</span></td>
+<td><strong>Daftar tab</strong></td>
+<td><strong>Umum</strong>, <strong>Meter</strong>, <strong>Aturan alert</strong>, <strong>Akun</strong>, <strong>Lanjutan</strong>.</td>
+</tr>
+<tr>
+<td><span class="nb">2</span></td>
+<td><strong>Jam mulai hari</strong></td>
+<td>Jam awal satu hari pemakaian (format 24 jam, contoh 09:00). Pemakaian harian dihitung dari jam ini sampai jam yang sama besok.</td>
+</tr>
+<tr>
+<td><span class="nb">3</span></td>
+<td><strong>Simpan</strong></td>
+<td>Simpan perubahan.</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>Jam mulai hari yang baru berlaku untuk hari-hari <strong>berikutnya</strong>. Hari yang sudah dihitung tidak berubah. Ubah hanya bila memang diperlukan.</p>
+</blockquote>
+<h3 id="112-meter">11.2 Meter</h3>
+<figure><img src="img/13-set-meter.png" alt="Pengaturan meter" /></figure>
+<table>
+<thead>
+<tr>
+<th>No</th>
+<th>Bagian</th>
+<th>Fungsi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="nb">1</span></td>
+<td><strong>Baris meter</strong></td>
+<td>Klik untuk membuka/menutup pengaturan meter. Label <strong>Aktif</strong> = meter sedang dibaca.</td>
+</tr>
+<tr>
+<td><span class="nb">2</span></td>
+<td><strong>Kode, Nama, Topik MQTT, Urutan tampil</strong></td>
+<td><strong>Kode</strong> = singkatan (M1, M2). <strong>Nama</strong> = nama yang tampil di layar. <strong>Topik MQTT</strong> = kosongkan bila tidak tahu. <strong>Urutan tampil</strong> = urutan kartu di Ringkasan.</td>
+</tr>
+<tr>
+<td><span class="nb">3</span></td>
+<td><strong>Mapping</strong></td>
+<td>Pasangan kolom data ↔ titik data di router R40A. <strong>Hanya diubah oleh teknisi</strong>, bila pengaturan router berubah.</td>
+</tr>
+<tr>
+<td><span class="nb">4</span></td>
+<td><strong>Baca meter ini</strong></td>
+<td>Matikan untuk berhenti membaca meter (misalnya meter dilepas). Riwayat data tetap tersimpan.</td>
+</tr>
+<tr>
+<td><span class="nb">5</span></td>
+<td><strong>Simpan</strong></td>
+<td>Simpan perubahan meter ini.</td>
+</tr>
+<tr>
+<td><span class="nb">6</span></td>
+<td><strong>Tambah meter</strong></td>
+<td>Menambah flow meter baru (bersama teknisi).</td>
+</tr>
+</tbody>
+</table>
+<h3 id="113-aturan-alert">11.3 Aturan alert</h3>
+<figure><img src="img/14-set-alert.png" alt="Pengaturan aturan alert" /></figure>
+<table>
+<thead>
+<tr>
+<th>No</th>
+<th>Bagian</th>
+<th>Fungsi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="nb">1</span></td>
+<td><strong>Nama aturan</strong></td>
+<td>Jenis pemeriksaan dan penjelasannya.</td>
+</tr>
+<tr>
+<td><span class="nb">2</span></td>
+<td><strong>Batas</strong></td>
+<td>Angka batas. Contoh: <em>Tidak ada data selama <strong>5</strong> menit</em> berarti alert offline muncul setelah 5 menit tanpa data. Kolom <strong>Setelah … pembacaan berturut-turut</strong> mencegah alert palsu dari gangguan sesaat.</td>
+</tr>
+<tr>
+<td><span class="nb">3</span></td>
+<td><strong>Saklar on/off</strong></td>
+<td>Hijau = pemeriksaan aktif. Abu-abu = mati.</td>
+</tr>
+<tr>
+<td><span class="nb">4</span></td>
+<td><strong>Simpan</strong></td>
+<td>Simpan semua aturan.</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Saran:</strong> Bila terlalu sering muncul alert palsu, naikkan angka <strong>Setelah</strong> (misalnya dari 6 menjadi 10), jangan langsung mematikan aturannya.</p>
+</blockquote>
+<h3 id="114-akun">11.4 Akun</h3>
+<figure><img src="img/15-set-akun.png" alt="Pengaturan akun" /></figure>
+<table>
+<thead>
+<tr>
+<th>No</th>
+<th>Bagian</th>
+<th>Fungsi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="nb">1</span></td>
+<td><strong>Kata sandi saat ini</strong></td>
+<td>Isi kata sandi yang sedang dipakai.</td>
+</tr>
+<tr>
+<td><span class="nb">2</span></td>
+<td><strong>Kata sandi baru</strong></td>
+<td>Minimal <strong>10 karakter</strong>. Gunakan campuran huruf dan angka.</td>
+</tr>
+<tr>
+<td><span class="nb">3</span></td>
+<td><strong>Ulangi kata sandi baru</strong></td>
+<td>Ketik ulang kata sandi baru, harus sama.</td>
+</tr>
+<tr>
+<td><span class="nb">4</span></td>
+<td><strong>Simpan</strong></td>
+<td>Simpan kata sandi baru.</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>Setelah kata sandi diganti, beri tahu semua orang yang memakai akun ini.</p>
+</blockquote>
+<h3 id="115-lanjutan">11.5 Lanjutan</h3>
+<figure><img src="img/16-set-lanjutan.png" alt="Pengaturan lanjutan" /></figure>
+<table>
+<thead>
+<tr>
+<th>No</th>
+<th>Bagian</th>
+<th>Fungsi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="nb">1</span></td>
+<td><strong>Peringatan</strong></td>
+<td>Bagian ini <strong>khusus teknisi</strong>. Jangan diubah tanpa diminta.</td>
+</tr>
+<tr>
+<td><span class="nb">2</span></td>
+<td><strong>Cocokkan volume dengan total bersih meter (Net Acc)</strong></td>
+<td>Pilihan cara hitung volume untuk kasus khusus. Biarkan seperti semula kecuali teknisi meminta.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="12-mode-gelap-dan-menu-ringkas">12. Mode gelap dan menu ringkas</h2>
+<figure><img src="img/17-mode-gelap.png" alt="Mode gelap dan menu ringkas" /></figure>
+<table>
+<thead>
+<tr>
+<th>No</th>
+<th>Bagian</th>
+<th>Fungsi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="nb">1</span></td>
+<td><strong>Tombol menu (☰)</strong></td>
+<td>Di komputer: menu samping diciutkan menjadi ikon saja. Klik lagi untuk melebarkan. Arahkan mouse ke ikon untuk melihat nama menu.</td>
+</tr>
+<tr>
+<td><span class="nb">2</span></td>
+<td><strong>Tema</strong></td>
+<td>Ikon matahari = kembali ke mode terang. Ikon bulan = pindah ke mode gelap.</td>
+</tr>
+</tbody>
+</table>
+<p>Mode gelap nyaman dipakai di ruang kontrol atau malam hari. Pilihan tema, bahasa, dan menu disimpan di browser masing-masing.</p>
+<hr />
+<h2 id="13-masalah-umum-dan-solusinya">13. Masalah umum dan solusinya</h2>
+<table>
+<thead>
+<tr>
+<th>Masalah</th>
+<th>Kemungkinan penyebab</th>
+<th>Yang bisa dilakukan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Meter <strong>Offline</strong></td>
+<td>Router R40A mati, sinyal 4G hilang, atau kabel RS485 lepas.</td>
+<td>Cek lampu dan daya router, cek kabel ke meter. Bila hanya <strong>satu</strong> meter yang offline, cek kabel/alamat meter tersebut.</td>
+</tr>
+<tr>
+<td>Angka <strong>–</strong> (strip)</td>
+<td>Belum ada data yang cukup untuk menghitung.</td>
+<td>Tunggu beberapa menit setelah data masuk.</td>
+</tr>
+<tr>
+<td>Hari berstatus <strong>Data bolong</strong></td>
+<td>Ada data hilang beberapa menit/jam.</td>
+<td>Cek <strong>Log Data → Pesan masuk</strong> pada jam tersebut. Biasanya karena sinyal 4G.</td>
+</tr>
+<tr>
+<td>Alert <strong>Kualitas sinyal rendah</strong></td>
+<td>Gelembung udara, kotoran, atau sensor kendur.</td>
+<td>Cek pipa penuh air, bersihkan/periksa sensor bersama teknisi.</td>
+</tr>
+<tr>
+<td>Alert <strong>Tidak ada aliran terlalu lama</strong></td>
+<td>Pompa mati atau katup tertutup.</td>
+<td>Pastikan memang tidak ada pemakaian. Bila seharusnya ada aliran, cek pompa.</td>
+</tr>
+<tr>
+<td>Halaman tidak berubah</td>
+<td>Pembaruan otomatis dijeda.</td>
+<td>Klik tombol <strong>Live</strong> di atas, atau muat ulang halaman (F5).</td>
+</tr>
+<tr>
+<td>Lupa kata sandi</td>
+<td>—</td>
+<td>Hubungi admin/teknisi untuk reset kata sandi.</td>
+</tr>
+<tr>
+<td>Bahasa/tema kembali seperti semula</td>
+<td>Memakai browser atau perangkat lain.</td>
+<td>Pilihan disimpan per browser. Pilih ulang sekali saja.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="14-tips-harian">14. Tips harian</h2>
+<ol>
+<li><strong>Pagi hari:</strong> buka <strong>Ringkasan</strong> dan lihat <strong>Kemarin</strong> dibanding <strong>Rata-rata 7 hari</strong>. Bila jauh berbeda, cek grafik per jam untuk mencari penyebabnya.</li>
+<li><strong>Cek label Online</strong> di setiap kartu meter. Semua harus hijau.</li>
+<li><strong>Lonceng berangka merah?</strong> Buka <strong>Alert</strong>, baca, lalu <strong>Tandai dilihat</strong> setelah ditangani.</li>
+<li><strong>Akhir bulan:</strong> buka <strong>Pemakaian Harian → Ekspor ke Excel (CSV)</strong> untuk laporan.</li>
+<li><strong>Seminggu sekali:</strong> buka <strong>Kesehatan Meter</strong> untuk memastikan sinyal dan time ratio tetap normal.</li>
+</ol>
+<hr />
+<p><em>Flowmon · Tunas Industrial</em></p>
+</body></html>

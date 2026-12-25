@@ -1,29 +1,33 @@
-@extends('layouts.app', ['title' => 'Data Log'])
+@extends('layouts.app', ['title' => __('Data Log')])
 @use('App\Support\Display', 'D')
-@php $t = fn ($d) => $d ? D::local($d)->format('j M Y H:i:s') : D::DASH; @endphp
+@php $t = fn ($d) => $d ? D::local($d)->translatedFormat('j M Y H:i:s') : D::DASH; @endphp
 @section('content')
 <div class="head">
-    <div><h1>Data Log</h1></div>
-    <nav class="seg" aria-label="Log type">
-        <a @class(['on' => $tab === 'pembacaan']) href="{{ route('log') }}" @if ($tab === 'pembacaan') aria-current="page" @endif>Readings</a>
-        <a @class(['on' => $tab === 'pesan']) href="{{ route('log', ['tab' => 'pesan']) }}" @if ($tab === 'pesan') aria-current="page" @endif>Incoming messages</a>
+    <div class="title"><h1>{{ __('Data Log') }}</h1></div>
+    <div class="actions">
+    @if ($tab === 'pembacaan')@include('partials.meterpicker')@endif
+    <nav class="seg" aria-label="{{ __('Log type') }}">
+        <a @class(['on' => $tab === 'pembacaan']) href="{{ route('log', ['meter' => $meter?->id]) }}" @if ($tab === 'pembacaan') aria-current="page" @endif>{{ __('Readings') }}</a>
+        <a @class(['on' => $tab === 'pesan']) href="{{ route('log', ['tab' => 'pesan']) }}" @if ($tab === 'pesan') aria-current="page" @endif>{{ __('Incoming messages') }}</a>
     </nav>
+    </div>
 </div>
 
 <form class="card" method="GET" action="{{ route('log') }}" style="margin-bottom:16px">
     <input type="hidden" name="tab" value="{{ $tab }}">
+    @if ($tab === 'pembacaan')<input type="hidden" name="meter" value="{{ $meter?->id }}">@endif
     <div class="form-row">
-        <div class="field"><label for="tanggal">Date</label><input id="tanggal" type="date" name="tanggal" value="{{ $tanggal }}" placeholder="YYYY-MM-DD"></div>
+        <div class="field"><label for="tanggal">{{ __('Date') }}</label><input id="tanggal" type="date" name="tanggal" value="{{ $tanggal }}" placeholder="YYYY-MM-DD"></div>
         @if ($tab === 'pesan')
-            <div class="field"><label for="status">Status</label>
+            <div class="field"><label for="status">{{ __('Status') }}</label>
                 <select id="status" name="status">
-                    <option value="">All</option>
-                    @foreach (D::MESSAGE_STATUSES as $value => [, $label])<option value="{{ $value }}" @selected($status === $value)>{{ $label }}</option>@endforeach
+                    <option value="">{{ __('All') }}</option>
+                    @foreach (D::MESSAGE_STATUSES as $value => [, $label])<option value="{{ $value }}" @selected($status === $value)>{{ __($label) }}</option>@endforeach
                 </select>
             </div>
         @endif
-        <button class="btn" type="submit">Apply</button>
-        @if ($tanggal || $status)<a class="btn sec" href="{{ route('log', $tab === 'pesan' ? ['tab' => 'pesan'] : []) }}">Reset</a>@endif
+        <button class="btn" type="submit">{{ __('Apply') }}</button>
+        @if ($tanggal || $status)<a class="btn sec" href="{{ route('log', $tab === 'pesan' ? ['tab' => 'pesan'] : ['meter' => $meter?->id]) }}">{{ __('Reset') }}</a>@endif
     </div>
 </form>
 
@@ -32,14 +36,14 @@
 @if ($tab === 'pembacaan')
     <table class="tbl">
         <thead><tr>
-            <th scope="col">Time</th>
-            <th scope="col" class="r">Flow rate (m³/h)</th>
-            <th scope="col" class="r">Velocity (m/s)</th>
-            <th scope="col" class="r">Total forward (m³)</th>
-            <th scope="col" class="r">Total reverse (m³)</th>
-            <th scope="col" class="r">Signal quality</th>
-            <th scope="col" class="r">Time ratio (%)</th>
-            <th scope="col" class="r">Error code</th>
+            <th scope="col">{{ __('Time') }}</th>
+            <th scope="col" class="r">{{ __('Flow rate') }} (m³/h)</th>
+            <th scope="col" class="r">{{ __('Velocity') }} (m/s)</th>
+            <th scope="col" class="r">{{ __('Total forward') }} (m³)</th>
+            <th scope="col" class="r">{{ __('Total reverse') }} (m³)</th>
+            <th scope="col" class="r">{{ __('Signal quality') }}</th>
+            <th scope="col" class="r">{{ __('Time ratio') }} (%)</th>
+            <th scope="col" class="r">{{ __('Error code') }}</th>
         </tr></thead>
         <tbody>
         @forelse ($rows as $r)
@@ -54,13 +58,13 @@
                 <td class="r">{{ $r->error_code ?? D::DASH }}</td>
             </tr>
         @empty
-            <tr><td colspan="8" class="empty">{{ $tanggal ? 'No readings on this date.' : 'No readings yet.' }}</td></tr>
+            <tr><td colspan="8" class="empty">{{ $tanggal ? __('No readings on this date.') : __('No readings yet.') }}</td></tr>
         @endforelse
         </tbody>
     </table>
 @else
     <table class="tbl">
-        <thead><tr><th scope="col">Received</th><th scope="col">Status</th><th scope="col">Reason</th><th scope="col">Message</th></tr></thead>
+        <thead><tr><th scope="col">{{ __('Received') }}</th><th scope="col">{{ __('Status') }}</th><th scope="col">{{ __('Reason') }}</th><th scope="col">{{ __('Message') }}</th></tr></thead>
         <tbody>
         @forelse ($rows as $m)
             @php [$sc, $sl] = D::messageStatus($m->status); $payload = (string) $m->payload; @endphp
@@ -74,7 +78,7 @@
                 </td>
             </tr>
         @empty
-            <tr><td colspan="4" class="empty">No messages found.</td></tr>
+            <tr><td colspan="4" class="empty">{{ __('No messages found.') }}</td></tr>
         @endforelse
         </tbody>
     </table>
@@ -82,9 +86,9 @@
 </div>
     @if ($rows->previousPageUrl() || $rows->nextPageUrl())
         <div class="pager">
-            @if ($rows->previousPageUrl())<a class="btn sec sm" href="{{ $rows->previousPageUrl() }}">← Newer</a>@endif
-            <span class="muted">Page {{ $rows->currentPage() }}</span>
-            @if ($rows->nextPageUrl())<a class="btn sec sm" href="{{ $rows->nextPageUrl() }}">Older →</a>@endif
+            @if ($rows->previousPageUrl())<a class="btn sec sm" href="{{ $rows->previousPageUrl() }}">← {{ __('Newer') }}</a>@endif
+            <span class="muted">{{ __('Page') }} {{ $rows->currentPage() }}</span>
+            @if ($rows->nextPageUrl())<a class="btn sec sm" href="{{ $rows->nextPageUrl() }}">{{ __('Older') }} →</a>@endif
         </div>
     @endif
 </div>
